@@ -1,0 +1,72 @@
+\section{Formulation du problème}
+\label{sec:probleme}
+
+\paragraph{Réseau et trafic.}
+Le réseau est un graphe orienté $G=(V,E)$ ; chaque lien $e\in E$ a une
+capacité $c_e>0$. À chaque cycle de contrôle (période $T=5$\,s), le trafic est
+décrit par une matrice $D=(d_k)_{k\in\mathcal{K}}$ où $k=(s,t)$ parcourt les
+couples origine-destination (OD) et $d_k$ est un débit. Le contrôleur ne
+mesure pas $D$ : il lit les compteurs d'octets des ports et doit l'estimer
+(section~\ref{sec:perception}). On note $\hat D$ cette estimation.
+
+\paragraph{Routage par chemins.}
+Pour chaque couple $k$, un catalogue $\mathcal{P}_k$ contient les $K=4$ plus
+courts chemins sans boucle, calculés par l'algorithme de Yen~\cite{yen1971}.
+Un routage est un vecteur de proportions $x=(x_{k,p})$ avec
+\begin{equation}
+  x_{k,p}\ge 0, \qquad \sum_{p\in\mathcal{P}_k} x_{k,p}=1 \quad \forall k.
+  \label{eq:simplex}
+\end{equation}
+La charge du lien $e$ et la MLU sont alors
+\begin{equation}
+  \ell_e(x)=\sum_{k}\sum_{p\ni e} d_k\,x_{k,p}, \qquad
+  \mathrm{MLU}(x)=\max_{e\in E}\frac{\ell_e(x)}{c_e}.
+  \label{eq:mlu}
+\end{equation}
+Restreindre le routage à quelques chemins par couple, comme
+SMORE~\cite{kumar2018}, a deux avantages : le nombre de variables reste
+linéaire en $|\mathcal{K}|$, et chaque répartition se traduit directement en
+un groupe OpenFlow \texttt{SELECT} dont les seaux sont les chemins.
+
+\paragraph{Optimum de référence (PL-O).}
+Pour mesurer la qualité d'un routage, nous calculons à chaque cycle la MLU
+optimale $U^\star$ sans restriction de chemins, par la formulation multi-flot
+\og par arcs \fg{} agrégée par source : une variable $f^s_e\ge 0$ par source
+$s$ et par lien,
+\begin{equation}
+\begin{aligned}
+  U^\star=\min_{U,f}\; & U \\
+  \text{s.c.}\; & \textstyle\sum_{e\in\delta^+(v)} f^s_e-\sum_{e\in\delta^-(v)} f^s_e
+     = b^s_v && \forall s,\,\forall v,\\
+  & \textstyle\sum_{s} f^s_e \le U\,c_e && \forall e,
+\end{aligned}
+\label{eq:plo}
+\end{equation}
+où $b^s_s=\sum_t d_{s,t}$, $b^s_t=-d_{s,t}$ pour $t\neq s$. Cette formulation
+compte $|V|\cdot|E|$ variables au lieu de $|\mathcal{K}|\cdot|E|$. L'écart
+d'un routage à l'optimum, notre indicateur principal, est
+\begin{equation}
+  \mathrm{gap}(x)=100\times\frac{\mathrm{MLU}(x)-U^\star}{U^\star}\ \ (\%).
+\end{equation}
+
+\paragraph{Stabilité.}
+Passer de la configuration courante $x^{c}$ à une nouvelle configuration $x$
+déplace une fraction du trafic que nous appelons \emph{churn} :
+\begin{equation}
+  \mathrm{churn}(x,x^{c})=\frac12\sum_{k}\frac{d_k}{\sum_{k'} d_{k'}}
+  \sum_{p}\bigl|x_{k,p}-x^{c}_{k,p}\bigr| \in[0,1].
+  \label{eq:churn}
+\end{equation}
+Un churn élevé réordonne des paquets, sollicite le plan de contrôle et rend le
+comportement du réseau difficile à prévoir. L'objectif réel est donc
+bi-critère : une MLU proche de $U^\star$ \emph{et} peu de reconfigurations
+coûteuses.
+
+\paragraph{Contraintes opérationnelles.}
+Une configuration n'est installable que si elle respecte sept contrôles,
+notés C1 à C7 et détaillés dans le tableau~\ref{tab:controles} : valeurs
+finies et bien formées (C1), tous les couples présents (C2), proportions
+sommant à 1 (C3), chemins composés de liens existants et actifs (C4), sans
+boucle (C5), au plus $B=8$ seaux par groupe, limite matérielle courante (C6),
+et aucune capacité dépassée (C7). La décision doit enfin être prise avant une
+échéance de $0{,}8\,T=4$\,s.

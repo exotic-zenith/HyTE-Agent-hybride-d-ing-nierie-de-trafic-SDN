@@ -1,0 +1,100 @@
+\section{Architecture de HyTE}
+\label{sec:architecture}
+
+HyTE suit une boucle autonomique MAPE-K~\cite{kephart2003} exécutée toutes les
+$T=5$\,s (figure~\ref{fig:pipeline}). La \emph{surveillance} lit les compteurs
+des commutateurs ; l'\emph{analyse} estime la matrice de trafic ; la
+\emph{planification} enchaîne trois étapes, proposer, vérifier puis filtrer ;
+l'\emph{exécution} installe la configuration retenue. La \emph{base de
+connaissances} conserve la topologie, la configuration courante, la
+configuration de repli ECMP précalculée et le journal des décisions.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=8mm and 10mm,
+  mod/.style={draw=hyblue, fill=hylight, rounded corners=2pt, thick,
+              minimum height=12mm, text width=17mm, align=center, font=\small},
+  ext/.style={draw=black!60, fill=hygray, rounded corners=2pt,
+              minimum height=12mm, text width=16mm, align=center, font=\small},
+  arr/.style={-{Stealth[length=2mm]}, thick, hyblue},
+  lab/.style={font=\scriptsize, text=black!75, align=center}]
+  \node[ext] (net) {Réseau SDN\\\scriptsize OVS, OF~1.3};
+  \node[mod, right=of net] (m2) {M2\\Perception};
+  \node[mod, right=of m2] (m3) {M3\\Décision};
+  \node[mod, right=of m3] (m4) {M4\\Vérification};
+  \node[mod, right=of m4] (m5) {M5\\Garde-fou};
+  \node[mod, below=10mm of m5] (m6) {M6\\Exécution};
+  \node[ext, text width=44mm] (kb) at ($(m3)!0.5!(m4)+(0,-22mm)$)
+       {M8 Orchestrateur et base de connaissances\\\scriptsize
+        topologie, configuration courante, repli ECMP, journal};
+  \node[ext, below=10mm of m2] (m7) {M7\\Journal\\\scriptsize hors boucle};
+  \node[draw=hyblue, dashed, rounded corners=4pt, inner sep=3mm,
+        fit=(m3)(m4)(m5)] (plan) {};
+  \node[lab, anchor=south, text=hyblue] at (plan.north)
+       {\textbf{Planifier} : proposer, vérifier, filtrer};
+  \draw[arr] (net) -- node[lab, above]{comp-\\teurs} (m2);
+  \draw[arr] (m2) -- node[lab, above]{$\hat D$, $\kappa$} (m3);
+  \draw[arr] (m3) -- node[lab, above]{propo-\\sition} (m4);
+  \draw[arr] (m4) -- node[lab, above]{candi-\\dat} (m5);
+  \draw[arr] (m5) -- node[lab, right, pos=0.68]{\textsc{apply} ou\\\textsc{fallback}} (m6);
+  \draw[arr] (m6.south) -- ++(0,-5mm) -| node[lab, pos=0.25, below]{règles de flux (MPLS, groupes \texttt{SELECT})} (net.south);
+  \draw[arr, dashed, black!50] (m6.west) -- (kb.east);
+  \draw[arr, dashed, black!50] (kb.west) -- (m7.east);
+\end{tikzpicture}
+\caption{Pipeline d'un cycle de contrôle. Les flèches pleines forment la
+boucle rapide ; M7 lit le journal de façon asynchrone et ne peut jamais
+retarder une décision.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Neuf modules et des contrats explicites.}
+Le système est découpé en neuf modules (tableau~\ref{tab:modules}), un par
+responsable, qui ne communiquent que par des structures de données immuables
+définies dans un module de contrats partagé : instantané de statistiques,
+estimation de matrice, proposition de routage, rapport de vérification,
+décision du garde-fou, configuration. Cette discipline a permis au groupe de
+travailler en parallèle et de tester chaque module isolément.
+
+\begin{table}[H]
+\centering
+\caption{Modules de HyTE et répartition des responsabilités.}
+\label{tab:modules}
+\small
+\begin{tabularx}{\linewidth}{@{}l L{3.2cm} Y c@{}}
+\toprule
+& Module & Rôle & Resp. \\
+\midrule
+M1 & Banc d'essai & Topologies (Abilene, synthétiques), générateur de trafic, script Mininet & T2, T7 \\
+M2 & Perception & Estimation de la matrice de trafic et indice de confiance $\kappa$ & T8 \\
+M3 & Décision & Encodage en graphe, GNN, décodage softmin, entraînement & T6 \\
+M4 & Vérification & Contrôles C1--C7, PL d'optimum (PL-O) et de projection (PL-P) & T5 \\
+M5 & Garde-fou & Règles R0--R9, repli ECMP, sortie de repli & T8 \\
+M6 & Exécution & Simulateur fluide, application Ryu, traduction OpenFlow & T7 \\
+M7 & Explication & Journal des changements en langage naturel, vérifié & T4 \\
+M8 & Orchestrateur & Boucle MAPE-K, modes, base de connaissances, API & T1 \\
+M9 & Évaluation & Campagnes appariées, statistiques, fautes, figures & T3 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Cinq modes de fonctionnement.}
+Le même orchestrateur exécute cinq modes, ce qui rend les comparaisons
+équitables : mêmes mesures, même estimation, même exécution.
+\begin{itemize}
+  \item \texttt{spf} et \texttt{ecmp} : routages classiques sans apprentissage ;
+  \item \texttt{ia\_seule} : la proposition de la politique est appliquée
+        directement, seul le contrôle de schéma C1 protège le plan de données ;
+  \item \texttt{hybride} : proposition, vérification et garde-fou ;
+  \item \texttt{oracle} : la solution de PL-O sur les chemins candidats est
+        appliquée à chaque cycle.
+\end{itemize}
+
+\paragraph{Deux moteurs d'exécution.}
+Le module M6 expose une interface unique, implémentée deux fois. Le
+\emph{simulateur fluide} calcule charges, délais (modèle M/M/1 par lien) et
+pertes à partir de la matrice réelle et de la configuration installée ; c'est
+lui qui sert aux campagnes. Le \emph{moteur Ryu} pilote une application
+OpenFlow~1.3 par une API REST (\texttt{/hyte/v1/topology}, \texttt{/stats},
+\texttt{/routing}, \texttt{/routing/fallback}, \texttt{/events},
+\texttt{/health}) protégée par jeton. L'agent ignore lequel des deux il pilote.

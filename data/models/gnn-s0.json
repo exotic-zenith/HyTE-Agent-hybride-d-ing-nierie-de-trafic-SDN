@@ -1,0 +1,29 @@
+{
+  "model_id": "gnn-s0",
+  "kind": "gnn",
+  "seed": 0,
+  "hidden": 64,
+  "layers": 6,
+  "train_topologies": [
+    "abilene",
+    "synth-ring12",
+    "synth-grid4x4",
+    "synth-wax14-s11",
+    "synth-wax18-s12",
+    "synth-wax24-s13",
+    "synth-ring16-c5",
+    "synth-grid3x6"
+  ],
+  "sha256": "df91cf470cf86fe7c521c42e893f341cfad8f96b1c6fb35d8b752976b95c4ca1",
+  "created_at": "2026-12-03T00:14:21",
+  "n_parameters": 129993,
+  "metrics": {
+    "gap": 13.032361177502395,
+    "churn": 0.03642924731251602,
+    "mlu": 0.4977757009575156,
+    "n": 144.0,
+    "gap_unseen": 39.73955167717365
+  },
+  "n_nodes": null,
+  "n_links": null
+}

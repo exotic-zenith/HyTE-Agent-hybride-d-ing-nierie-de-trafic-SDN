@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hyte"
+version = "0.1.0"
+description = "Agent hybride d'ingenierie de trafic SDN : RL sur graphe qui propose, optimiseur lineaire qui verifie"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.14",
+    "networkx>=3.2",
+    "pandas>=2.2",
+    "matplotlib>=3.8",
+    "PyYAML>=6.0",
+    "torch>=2.2",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pulp>=2.8"]
+
+[project.scripts]
+hyte = "hyte.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["hyte*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    # index_reduce est en beta dans PyTorch mais stable pour notre usage
+    "ignore:index_reduce.*:UserWarning",
+]

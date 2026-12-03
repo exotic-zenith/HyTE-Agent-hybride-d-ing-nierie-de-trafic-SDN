@@ -1,0 +1,18 @@
+# Agent HyTE (Python 3.11). Versions figees pour la reproductibilite (ENF-11).
+#
+#   pip install -r requirements.txt
+#
+# PyTorch en version CPU : l'inference doit tourner sur un poste sans GPU.
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+numpy==2.3.3
+scipy==1.18.1            # solveur HiGHS pour les programmes lineaires
+networkx==3.7            # graphes, K plus courts chemins (Yen)
+pandas==3.1.2            # tableaux de resultats
+matplotlib==3.10.7       # figures
+PyYAML==6.0.3            # configurations et campagnes
+torch==2.15.0            # GNN et PPO (version CPU)
+
+# --- optionnel ---------------------------------------------------------
+# pulp==2.9.0            # second solveur (CBC), pour le controle croise EF-09
+# pytest==9.2.0          # tests

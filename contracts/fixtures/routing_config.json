@@ -1,0 +1,1863 @@
+{
+  "schema_version": "1.0.0",
+  "version": 1,
+  "topology_id": "abilene",
+  "origin": "RL",
+  "predicted_mlu": 0.660411563941668,
+  "splits": [
+    {
+      "src": "ATLA",
+      "dst": "CHIN",
+      "paths": [
+        {
+          "nodes": [
+            "ATLA",
+            "IPLS",
+            "CHIN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "ATLA",
+      "dst": "DNVR",
+      "paths": [
+        {
+          "nodes": [
+            "ATLA",
+            "HSTN",
+            "KSCY",
+            "DNVR"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "ATLA",
+            "IPLS",
+            "KSCY",
+            "DNVR"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "ATLA",
+      "dst": "HSTN",
+      "paths": [
+        {
+          "nodes": [
+            "ATLA",
+            "HSTN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "ATLA",
+      "dst": "IPLS",
+      "paths": [
+        {
+          "nodes": [
+            "ATLA",
+            "IPLS"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "ATLA",
+      "dst": "KSCY",
+      "paths": [
+        {
+          "nodes": [
+            "ATLA",
+            "HSTN",
+            "KSCY"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "ATLA",
+            "IPLS",
+            "KSCY"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "ATLA",
+      "dst": "LOSA",
+      "paths": [
+        {
+          "nodes": [
+            "ATLA",
+            "HSTN",
+            "LOSA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "ATLA",
+      "dst": "NYCM",
+      "paths": [
+        {
+          "nodes": [
+            "ATLA",
+            "WASH",
+            "NYCM"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "ATLA",
+      "dst": "SNVA",
+      "paths": [
+        {
+          "nodes": [
+            "ATLA",
+            "HSTN",
+            "LOSA",
+            "SNVA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "ATLA",
+      "dst": "STTL",
+      "paths": [
+        {
+          "nodes": [
+            "ATLA",
+            "HSTN",
+            "KSCY",
+            "DNVR",
+            "STTL"
+          ],
+          "ratio": 0.3333333333333333
+        },
+        {
+          "nodes": [
+            "ATLA",
+            "IPLS",
+            "KSCY",
+            "DNVR",
+            "STTL"
+          ],
+          "ratio": 0.3333333333333333
+        },
+        {
+          "nodes": [
+            "ATLA",
+            "HSTN",
+            "LOSA",
+            "SNVA",
+            "STTL"
+          ],
+          "ratio": 0.3333333333333333
+        }
+      ]
+    },
+    {
+      "src": "ATLA",
+      "dst": "WASH",
+      "paths": [
+        {
+          "nodes": [
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "CHIN",
+      "dst": "ATLA",
+      "paths": [
+        {
+          "nodes": [
+            "CHIN",
+            "IPLS",
+            "ATLA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "CHIN",
+      "dst": "DNVR",
+      "paths": [
+        {
+          "nodes": [
+            "CHIN",
+            "IPLS",
+            "KSCY",
+            "DNVR"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "CHIN",
+      "dst": "HSTN",
+      "paths": [
+        {
+          "nodes": [
+            "CHIN",
+            "IPLS",
+            "ATLA",
+            "HSTN"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "CHIN",
+            "IPLS",
+            "KSCY",
+            "HSTN"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "CHIN",
+      "dst": "IPLS",
+      "paths": [
+        {
+          "nodes": [
+            "CHIN",
+            "IPLS"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "CHIN",
+      "dst": "KSCY",
+      "paths": [
+        {
+          "nodes": [
+            "CHIN",
+            "IPLS",
+            "KSCY"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "CHIN",
+      "dst": "LOSA",
+      "paths": [
+        {
+          "nodes": [
+            "CHIN",
+            "IPLS",
+            "ATLA",
+            "HSTN",
+            "LOSA"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "CHIN",
+            "IPLS",
+            "KSCY",
+            "HSTN",
+            "LOSA"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "CHIN",
+      "dst": "NYCM",
+      "paths": [
+        {
+          "nodes": [
+            "CHIN",
+            "NYCM"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "CHIN",
+      "dst": "SNVA",
+      "paths": [
+        {
+          "nodes": [
+            "CHIN",
+            "IPLS",
+            "KSCY",
+            "DNVR",
+            "SNVA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "CHIN",
+      "dst": "STTL",
+      "paths": [
+        {
+          "nodes": [
+            "CHIN",
+            "IPLS",
+            "KSCY",
+            "DNVR",
+            "STTL"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "CHIN",
+      "dst": "WASH",
+      "paths": [
+        {
+          "nodes": [
+            "CHIN",
+            "NYCM",
+            "WASH"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "DNVR",
+      "dst": "ATLA",
+      "paths": [
+        {
+          "nodes": [
+            "DNVR",
+            "KSCY",
+            "HSTN",
+            "ATLA"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "DNVR",
+            "KSCY",
+            "IPLS",
+            "ATLA"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "DNVR",
+      "dst": "CHIN",
+      "paths": [
+        {
+          "nodes": [
+            "DNVR",
+            "KSCY",
+            "IPLS",
+            "CHIN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "DNVR",
+      "dst": "HSTN",
+      "paths": [
+        {
+          "nodes": [
+            "DNVR",
+            "KSCY",
+            "HSTN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "DNVR",
+      "dst": "IPLS",
+      "paths": [
+        {
+          "nodes": [
+            "DNVR",
+            "KSCY",
+            "IPLS"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "DNVR",
+      "dst": "KSCY",
+      "paths": [
+        {
+          "nodes": [
+            "DNVR",
+            "KSCY"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "DNVR",
+      "dst": "LOSA",
+      "paths": [
+        {
+          "nodes": [
+            "DNVR",
+            "SNVA",
+            "LOSA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "DNVR",
+      "dst": "NYCM",
+      "paths": [
+        {
+          "nodes": [
+            "DNVR",
+            "KSCY",
+            "IPLS",
+            "CHIN",
+            "NYCM"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "DNVR",
+      "dst": "SNVA",
+      "paths": [
+        {
+          "nodes": [
+            "DNVR",
+            "SNVA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "DNVR",
+      "dst": "STTL",
+      "paths": [
+        {
+          "nodes": [
+            "DNVR",
+            "STTL"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "DNVR",
+      "dst": "WASH",
+      "paths": [
+        {
+          "nodes": [
+            "DNVR",
+            "KSCY",
+            "HSTN",
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "DNVR",
+            "KSCY",
+            "IPLS",
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "HSTN",
+      "dst": "ATLA",
+      "paths": [
+        {
+          "nodes": [
+            "HSTN",
+            "ATLA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "HSTN",
+      "dst": "CHIN",
+      "paths": [
+        {
+          "nodes": [
+            "HSTN",
+            "ATLA",
+            "IPLS",
+            "CHIN"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "HSTN",
+            "KSCY",
+            "IPLS",
+            "CHIN"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "HSTN",
+      "dst": "DNVR",
+      "paths": [
+        {
+          "nodes": [
+            "HSTN",
+            "KSCY",
+            "DNVR"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "HSTN",
+      "dst": "IPLS",
+      "paths": [
+        {
+          "nodes": [
+            "HSTN",
+            "ATLA",
+            "IPLS"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "HSTN",
+            "KSCY",
+            "IPLS"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "HSTN",
+      "dst": "KSCY",
+      "paths": [
+        {
+          "nodes": [
+            "HSTN",
+            "KSCY"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "HSTN",
+      "dst": "LOSA",
+      "paths": [
+        {
+          "nodes": [
+            "HSTN",
+            "LOSA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "HSTN",
+      "dst": "NYCM",
+      "paths": [
+        {
+          "nodes": [
+            "HSTN",
+            "ATLA",
+            "WASH",
+            "NYCM"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "HSTN",
+      "dst": "SNVA",
+      "paths": [
+        {
+          "nodes": [
+            "HSTN",
+            "LOSA",
+            "SNVA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "HSTN",
+      "dst": "STTL",
+      "paths": [
+        {
+          "nodes": [
+            "HSTN",
+            "KSCY",
+            "DNVR",
+            "STTL"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "HSTN",
+            "LOSA",
+            "SNVA",
+            "STTL"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "HSTN",
+      "dst": "WASH",
+      "paths": [
+        {
+          "nodes": [
+            "HSTN",
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "IPLS",
+      "dst": "ATLA",
+      "paths": [
+        {
+          "nodes": [
+            "IPLS",
+            "ATLA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "IPLS",
+      "dst": "CHIN",
+      "paths": [
+        {
+          "nodes": [
+            "IPLS",
+            "CHIN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "IPLS",
+      "dst": "DNVR",
+      "paths": [
+        {
+          "nodes": [
+            "IPLS",
+            "KSCY",
+            "DNVR"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "IPLS",
+      "dst": "HSTN",
+      "paths": [
+        {
+          "nodes": [
+            "IPLS",
+            "ATLA",
+            "HSTN"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "IPLS",
+            "KSCY",
+            "HSTN"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "IPLS",
+      "dst": "KSCY",
+      "paths": [
+        {
+          "nodes": [
+            "IPLS",
+            "KSCY"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "IPLS",
+      "dst": "LOSA",
+      "paths": [
+        {
+          "nodes": [
+            "IPLS",
+            "ATLA",
+            "HSTN",
+            "LOSA"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "IPLS",
+            "KSCY",
+            "HSTN",
+            "LOSA"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "IPLS",
+      "dst": "NYCM",
+      "paths": [
+        {
+          "nodes": [
+            "IPLS",
+            "CHIN",
+            "NYCM"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "IPLS",
+      "dst": "SNVA",
+      "paths": [
+        {
+          "nodes": [
+            "IPLS",
+            "KSCY",
+            "DNVR",
+            "SNVA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "IPLS",
+      "dst": "STTL",
+      "paths": [
+        {
+          "nodes": [
+            "IPLS",
+            "KSCY",
+            "DNVR",
+            "STTL"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "IPLS",
+      "dst": "WASH",
+      "paths": [
+        {
+          "nodes": [
+            "IPLS",
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "KSCY",
+      "dst": "ATLA",
+      "paths": [
+        {
+          "nodes": [
+            "KSCY",
+            "HSTN",
+            "ATLA"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "KSCY",
+            "IPLS",
+            "ATLA"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "KSCY",
+      "dst": "CHIN",
+      "paths": [
+        {
+          "nodes": [
+            "KSCY",
+            "IPLS",
+            "CHIN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "KSCY",
+      "dst": "DNVR",
+      "paths": [
+        {
+          "nodes": [
+            "KSCY",
+            "DNVR"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "KSCY",
+      "dst": "HSTN",
+      "paths": [
+        {
+          "nodes": [
+            "KSCY",
+            "HSTN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "KSCY",
+      "dst": "IPLS",
+      "paths": [
+        {
+          "nodes": [
+            "KSCY",
+            "IPLS"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "KSCY",
+      "dst": "LOSA",
+      "paths": [
+        {
+          "nodes": [
+            "KSCY",
+            "HSTN",
+            "LOSA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "KSCY",
+      "dst": "NYCM",
+      "paths": [
+        {
+          "nodes": [
+            "KSCY",
+            "IPLS",
+            "CHIN",
+            "NYCM"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "KSCY",
+      "dst": "SNVA",
+      "paths": [
+        {
+          "nodes": [
+            "KSCY",
+            "DNVR",
+            "SNVA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "KSCY",
+      "dst": "STTL",
+      "paths": [
+        {
+          "nodes": [
+            "KSCY",
+            "DNVR",
+            "STTL"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "KSCY",
+      "dst": "WASH",
+      "paths": [
+        {
+          "nodes": [
+            "KSCY",
+            "HSTN",
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "KSCY",
+            "IPLS",
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "LOSA",
+      "dst": "ATLA",
+      "paths": [
+        {
+          "nodes": [
+            "LOSA",
+            "HSTN",
+            "ATLA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "LOSA",
+      "dst": "CHIN",
+      "paths": [
+        {
+          "nodes": [
+            "LOSA",
+            "HSTN",
+            "ATLA",
+            "IPLS",
+            "CHIN"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "LOSA",
+            "HSTN",
+            "KSCY",
+            "IPLS",
+            "CHIN"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "LOSA",
+      "dst": "DNVR",
+      "paths": [
+        {
+          "nodes": [
+            "LOSA",
+            "SNVA",
+            "DNVR"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "LOSA",
+      "dst": "HSTN",
+      "paths": [
+        {
+          "nodes": [
+            "LOSA",
+            "HSTN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "LOSA",
+      "dst": "IPLS",
+      "paths": [
+        {
+          "nodes": [
+            "LOSA",
+            "HSTN",
+            "ATLA",
+            "IPLS"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "LOSA",
+            "HSTN",
+            "KSCY",
+            "IPLS"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "LOSA",
+      "dst": "KSCY",
+      "paths": [
+        {
+          "nodes": [
+            "LOSA",
+            "HSTN",
+            "KSCY"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "LOSA",
+      "dst": "NYCM",
+      "paths": [
+        {
+          "nodes": [
+            "LOSA",
+            "HSTN",
+            "ATLA",
+            "WASH",
+            "NYCM"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "LOSA",
+      "dst": "SNVA",
+      "paths": [
+        {
+          "nodes": [
+            "LOSA",
+            "SNVA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "LOSA",
+      "dst": "STTL",
+      "paths": [
+        {
+          "nodes": [
+            "LOSA",
+            "SNVA",
+            "STTL"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "LOSA",
+      "dst": "WASH",
+      "paths": [
+        {
+          "nodes": [
+            "LOSA",
+            "HSTN",
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "NYCM",
+      "dst": "ATLA",
+      "paths": [
+        {
+          "nodes": [
+            "NYCM",
+            "WASH",
+            "ATLA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "NYCM",
+      "dst": "CHIN",
+      "paths": [
+        {
+          "nodes": [
+            "NYCM",
+            "CHIN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "NYCM",
+      "dst": "DNVR",
+      "paths": [
+        {
+          "nodes": [
+            "NYCM",
+            "CHIN",
+            "IPLS",
+            "KSCY",
+            "DNVR"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "NYCM",
+      "dst": "HSTN",
+      "paths": [
+        {
+          "nodes": [
+            "NYCM",
+            "WASH",
+            "ATLA",
+            "HSTN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "NYCM",
+      "dst": "IPLS",
+      "paths": [
+        {
+          "nodes": [
+            "NYCM",
+            "CHIN",
+            "IPLS"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "NYCM",
+      "dst": "KSCY",
+      "paths": [
+        {
+          "nodes": [
+            "NYCM",
+            "CHIN",
+            "IPLS",
+            "KSCY"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "NYCM",
+      "dst": "LOSA",
+      "paths": [
+        {
+          "nodes": [
+            "NYCM",
+            "WASH",
+            "ATLA",
+            "HSTN",
+            "LOSA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "NYCM",
+      "dst": "SNVA",
+      "paths": [
+        {
+          "nodes": [
+            "NYCM",
+            "CHIN",
+            "IPLS",
+            "KSCY",
+            "DNVR",
+            "SNVA"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "NYCM",
+            "WASH",
+            "ATLA",
+            "HSTN",
+            "LOSA",
+            "SNVA"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "NYCM",
+      "dst": "STTL",
+      "paths": [
+        {
+          "nodes": [
+            "NYCM",
+            "CHIN",
+            "IPLS",
+            "KSCY",
+            "DNVR",
+            "STTL"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "NYCM",
+      "dst": "WASH",
+      "paths": [
+        {
+          "nodes": [
+            "NYCM",
+            "WASH"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "SNVA",
+      "dst": "ATLA",
+      "paths": [
+        {
+          "nodes": [
+            "SNVA",
+            "LOSA",
+            "HSTN",
+            "ATLA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "SNVA",
+      "dst": "CHIN",
+      "paths": [
+        {
+          "nodes": [
+            "SNVA",
+            "DNVR",
+            "KSCY",
+            "IPLS",
+            "CHIN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "SNVA",
+      "dst": "DNVR",
+      "paths": [
+        {
+          "nodes": [
+            "SNVA",
+            "DNVR"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "SNVA",
+      "dst": "HSTN",
+      "paths": [
+        {
+          "nodes": [
+            "SNVA",
+            "LOSA",
+            "HSTN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "SNVA",
+      "dst": "IPLS",
+      "paths": [
+        {
+          "nodes": [
+            "SNVA",
+            "DNVR",
+            "KSCY",
+            "IPLS"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "SNVA",
+      "dst": "KSCY",
+      "paths": [
+        {
+          "nodes": [
+            "SNVA",
+            "DNVR",
+            "KSCY"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "SNVA",
+      "dst": "LOSA",
+      "paths": [
+        {
+          "nodes": [
+            "SNVA",
+            "LOSA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "SNVA",
+      "dst": "NYCM",
+      "paths": [
+        {
+          "nodes": [
+            "SNVA",
+            "DNVR",
+            "KSCY",
+            "IPLS",
+            "CHIN",
+            "NYCM"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "SNVA",
+            "LOSA",
+            "HSTN",
+            "ATLA",
+            "WASH",
+            "NYCM"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "SNVA",
+      "dst": "STTL",
+      "paths": [
+        {
+          "nodes": [
+            "SNVA",
+            "STTL"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "SNVA",
+      "dst": "WASH",
+      "paths": [
+        {
+          "nodes": [
+            "SNVA",
+            "LOSA",
+            "HSTN",
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "STTL",
+      "dst": "ATLA",
+      "paths": [
+        {
+          "nodes": [
+            "STTL",
+            "DNVR",
+            "KSCY",
+            "HSTN",
+            "ATLA"
+          ],
+          "ratio": 0.3333333333333333
+        },
+        {
+          "nodes": [
+            "STTL",
+            "SNVA",
+            "LOSA",
+            "HSTN",
+            "ATLA"
+          ],
+          "ratio": 0.3333333333333333
+        },
+        {
+          "nodes": [
+            "STTL",
+            "DNVR",
+            "KSCY",
+            "IPLS",
+            "ATLA"
+          ],
+          "ratio": 0.3333333333333333
+        }
+      ]
+    },
+    {
+      "src": "STTL",
+      "dst": "CHIN",
+      "paths": [
+        {
+          "nodes": [
+            "STTL",
+            "DNVR",
+            "KSCY",
+            "IPLS",
+            "CHIN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "STTL",
+      "dst": "DNVR",
+      "paths": [
+        {
+          "nodes": [
+            "STTL",
+            "DNVR"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "STTL",
+      "dst": "HSTN",
+      "paths": [
+        {
+          "nodes": [
+            "STTL",
+            "DNVR",
+            "KSCY",
+            "HSTN"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "STTL",
+            "SNVA",
+            "LOSA",
+            "HSTN"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "STTL",
+      "dst": "IPLS",
+      "paths": [
+        {
+          "nodes": [
+            "STTL",
+            "DNVR",
+            "KSCY",
+            "IPLS"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "STTL",
+      "dst": "KSCY",
+      "paths": [
+        {
+          "nodes": [
+            "STTL",
+            "DNVR",
+            "KSCY"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "STTL",
+      "dst": "LOSA",
+      "paths": [
+        {
+          "nodes": [
+            "STTL",
+            "SNVA",
+            "LOSA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "STTL",
+      "dst": "NYCM",
+      "paths": [
+        {
+          "nodes": [
+            "STTL",
+            "DNVR",
+            "KSCY",
+            "IPLS",
+            "CHIN",
+            "NYCM"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "STTL",
+      "dst": "SNVA",
+      "paths": [
+        {
+          "nodes": [
+            "STTL",
+            "SNVA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "STTL",
+      "dst": "WASH",
+      "paths": [
+        {
+          "nodes": [
+            "STTL",
+            "DNVR",
+            "KSCY",
+            "HSTN",
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 0.3333333333333333
+        },
+        {
+          "nodes": [
+            "STTL",
+            "SNVA",
+            "LOSA",
+            "HSTN",
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 0.3333333333333333
+        },
+        {
+          "nodes": [
+            "STTL",
+            "DNVR",
+            "KSCY",
+            "IPLS",
+            "ATLA",
+            "WASH"
+          ],
+          "ratio": 0.3333333333333333
+        }
+      ]
+    },
+    {
+      "src": "WASH",
+      "dst": "ATLA",
+      "paths": [
+        {
+          "nodes": [
+            "WASH",
+            "ATLA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "WASH",
+      "dst": "CHIN",
+      "paths": [
+        {
+          "nodes": [
+            "WASH",
+            "NYCM",
+            "CHIN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "WASH",
+      "dst": "DNVR",
+      "paths": [
+        {
+          "nodes": [
+            "WASH",
+            "ATLA",
+            "HSTN",
+            "KSCY",
+            "DNVR"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "WASH",
+            "ATLA",
+            "IPLS",
+            "KSCY",
+            "DNVR"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "WASH",
+      "dst": "HSTN",
+      "paths": [
+        {
+          "nodes": [
+            "WASH",
+            "ATLA",
+            "HSTN"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "WASH",
+      "dst": "IPLS",
+      "paths": [
+        {
+          "nodes": [
+            "WASH",
+            "ATLA",
+            "IPLS"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "WASH",
+      "dst": "KSCY",
+      "paths": [
+        {
+          "nodes": [
+            "WASH",
+            "ATLA",
+            "HSTN",
+            "KSCY"
+          ],
+          "ratio": 0.5
+        },
+        {
+          "nodes": [
+            "WASH",
+            "ATLA",
+            "IPLS",
+            "KSCY"
+          ],
+          "ratio": 0.5
+        }
+      ]
+    },
+    {
+      "src": "WASH",
+      "dst": "LOSA",
+      "paths": [
+        {
+          "nodes": [
+            "WASH",
+            "ATLA",
+            "HSTN",
+            "LOSA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "WASH",
+      "dst": "NYCM",
+      "paths": [
+        {
+          "nodes": [
+            "WASH",
+            "NYCM"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "WASH",
+      "dst": "SNVA",
+      "paths": [
+        {
+          "nodes": [
+            "WASH",
+            "ATLA",
+            "HSTN",
+            "LOSA",
+            "SNVA"
+          ],
+          "ratio": 1.0
+        }
+      ]
+    },
+    {
+      "src": "WASH",
+      "dst": "STTL",
+      "paths": [
+        {
+          "nodes": [
+            "WASH",
+            "ATLA",
+            "HSTN",
+            "KSCY",
+            "DNVR",
+            "STTL"
+          ],
+          "ratio": 0.3333333333333333
+        },
+        {
+          "nodes": [
+            "WASH",
+            "ATLA",
+            "IPLS",
+            "KSCY",
+            "DNVR",
+            "STTL"
+          ],
+          "ratio": 0.3333333333333333
+        },
+        {
+          "nodes": [
+            "WASH",
+            "ATLA",
+            "HSTN",
+            "LOSA",
+            "SNVA",
+            "STTL"
+          ],
+          "ratio": 0.3333333333333333
+        }
+      ]
+    }
+  ]
+}

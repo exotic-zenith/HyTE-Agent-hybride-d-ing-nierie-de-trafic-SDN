@@ -1,0 +1,90 @@
+% =====================================================================
+%  HyTE : rapport final (article scientifique)
+%  Compilation : pdflatex rapport_HyTE.tex (2 passes)
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage{csquotes}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,multirow,array,makecell}
+\usepackage[table]{xcolor}
+\usepackage{subcaption}
+\usepackage[font=small,labelfont=bf,skip=5pt]{caption}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{authblk}
+\usepackage{tikz}
+\usetikzlibrary{babel,positioning,arrows.meta,fit,calc,shapes.geometric}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={HyTE : agent hybride d'ingenierie de trafic SDN},
+            pdfauthor={Groupe projet 3, INSAT RT4}}
+
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+\setlist{itemsep=1pt,topsep=3pt,parsep=0pt}
+\setlength{\parskip}{3pt}
+\emergencystretch=2em
+
+\definecolor{hyblue}{HTML}{1F4E79}
+\definecolor{hylight}{HTML}{DCE8F5}
+\definecolor{hygray}{HTML}{F2F2F2}
+\definecolor{hyred}{HTML}{A61C00}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.18}
+
+\floatname{algorithm}{Algorithme}
+\algrenewcommand\algorithmicrequire{\textbf{Entrées :}}
+\algrenewcommand\algorithmicensure{\textbf{Sortie :}}
+\algrenewcommand\algorithmicif{\textbf{si}}
+\algrenewcommand\algorithmicthen{\textbf{alors}}
+\algrenewcommand\algorithmicelse{\textbf{sinon}}
+\algrenewcommand\algorithmicend{\textbf{fin}}
+\algrenewcommand\algorithmicreturn{\textbf{retourner}}
+
+% ---------------------------------------------------------------------
+\title{\textbf{HyTE : un agent hybride d'ingénierie de trafic SDN}\\[3pt]
+\large où l'apprentissage par renforcement sur graphe propose\\
+et la programmation linéaire vérifie}
+
+\author[1]{Idriss Rebah}
+\author[1]{Mohamed Mehdi Frikha}
+\author[1]{Fares Jebali}
+\author[1]{Khalil Chikhaoui}
+\author[1]{Ala Bouzidi}
+\author[1]{Dhiya Lakhdhar}
+\author[1]{Rayen Guedri}
+\affil[1]{Institut National des Sciences Appliquées et de Technologie (INSAT),
+Université de Carthage, Tunis\protect\\
+Filière Réseaux et Télécommunications, 4\textsuperscript{e} année}
+\renewcommand\Authands{, }
+\date{Encadrant : M. Kamel Karoui \quad--\quad Module Réseaux haut débit,
+année universitaire 2026--2027}
+
+\begin{document}
+\maketitle
+
+\input{sections/00_resume}
+\input{sections/01_introduction}
+\input{sections/02_etat_art}
+\input{sections/03_probleme}
+\input{sections/04_architecture}
+\input{sections/05_methodes}
+\input{sections/06_implementation}
+\input{sections/07_evaluation}
+\input{sections/08_discussion}
+\input{sections/09_conclusion}
+\input{sections/99_references}
+\input{sections/annexes}
+
+\end{document}

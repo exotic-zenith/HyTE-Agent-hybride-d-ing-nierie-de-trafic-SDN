@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Resultats : regenerables par `make all` ou scripts/run_experiments.sh,
+# donc hors du depot (les figures du rapport sont copiees dans docs/).
+# Les modeles evalues dans le rapport (poids + fiche JSON, ~1,5 Mo) sont
+# livres : data/models/gnn-s0.pt, mlp-s0.pt, gnn-abilene.pt.
+results/
+data/cache/
+
+# LaTeX : seuls les sources et le PDF final sont suivis
+docs/rapport/*.aux
+docs/rapport/*.log
+docs/rapport/*.out
+docs/rapport/*.toc
+docs/rapport/*.synctex.gz
+docs/rapport/build*.txt
+
+# Mesures brutes
+*.parquet
+*.db
+*.sqlite3
+
+# Secrets : le jeton de l'API est genere au lancement
+.env
+.hyte_token
+
+# Systeme
+.DS_Store
+Thumbs.db
+*.swp

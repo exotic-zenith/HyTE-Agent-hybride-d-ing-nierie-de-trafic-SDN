@@ -1,0 +1,6 @@
+# Les scripts shell doivent garder des fins de ligne LF (Linux, Mininet).
+*.sh text eol=lf
+Dockerfile* text eol=lf
+*.pdf binary
+*.pt binary
+*.png binary

@@ -1,0 +1,216 @@
+{
+  "schema_version": "1.0.0",
+  "topology_id": "abilene",
+  "source": "builtin:abilene",
+  "nodes": [
+    "ATLA",
+    "CHIN",
+    "DNVR",
+    "HSTN",
+    "IPLS",
+    "KSCY",
+    "LOSA",
+    "NYCM",
+    "SNVA",
+    "STTL",
+    "WASH"
+  ],
+  "links": [
+    {
+      "src": "ATLA",
+      "dst": "HSTN",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 5.75,
+      "up": true
+    },
+    {
+      "src": "HSTN",
+      "dst": "ATLA",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 5.75,
+      "up": true
+    },
+    {
+      "src": "ATLA",
+      "dst": "IPLS",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 3.9,
+      "up": true
+    },
+    {
+      "src": "IPLS",
+      "dst": "ATLA",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 3.9,
+      "up": true
+    },
+    {
+      "src": "ATLA",
+      "dst": "WASH",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 4.35,
+      "up": true
+    },
+    {
+      "src": "WASH",
+      "dst": "ATLA",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 4.35,
+      "up": true
+    },
+    {
+      "src": "CHIN",
+      "dst": "IPLS",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 1.35,
+      "up": true
+    },
+    {
+      "src": "IPLS",
+      "dst": "CHIN",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 1.35,
+      "up": true
+    },
+    {
+      "src": "CHIN",
+      "dst": "NYCM",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 5.75,
+      "up": true
+    },
+    {
+      "src": "NYCM",
+      "dst": "CHIN",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 5.75,
+      "up": true
+    },
+    {
+      "src": "DNVR",
+      "dst": "KSCY",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 4.5,
+      "up": true
+    },
+    {
+      "src": "KSCY",
+      "dst": "DNVR",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 4.5,
+      "up": true
+    },
+    {
+      "src": "DNVR",
+      "dst": "SNVA",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 7.5,
+      "up": true
+    },
+    {
+      "src": "SNVA",
+      "dst": "DNVR",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 7.5,
+      "up": true
+    },
+    {
+      "src": "DNVR",
+      "dst": "STTL",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 8.25,
+      "up": true
+    },
+    {
+      "src": "STTL",
+      "dst": "DNVR",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 8.25,
+      "up": true
+    },
+    {
+      "src": "HSTN",
+      "dst": "KSCY",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 5.25,
+      "up": true
+    },
+    {
+      "src": "KSCY",
+      "dst": "HSTN",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 5.25,
+      "up": true
+    },
+    {
+      "src": "HSTN",
+      "dst": "LOSA",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 11.0,
+      "up": true
+    },
+    {
+      "src": "LOSA",
+      "dst": "HSTN",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 11.0,
+      "up": true
+    },
+    {
+      "src": "IPLS",
+      "dst": "KSCY",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 3.6,
+      "up": true
+    },
+    {
+      "src": "KSCY",
+      "dst": "IPLS",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 3.6,
+      "up": true
+    },
+    {
+      "src": "LOSA",
+      "dst": "SNVA",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 2.75,
+      "up": true
+    },
+    {
+      "src": "SNVA",
+      "dst": "LOSA",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 2.75,
+      "up": true
+    },
+    {
+      "src": "NYCM",
+      "dst": "WASH",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 1.65,
+      "up": true
+    },
+    {
+      "src": "WASH",
+      "dst": "NYCM",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 1.65,
+      "up": true
+    },
+    {
+      "src": "SNVA",
+      "dst": "STTL",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 6.5,
+      "up": true
+    },
+    {
+      "src": "STTL",
+      "dst": "SNVA",
+      "capacity_mbps": 1000.0,
+      "delay_ms": 6.5,
+      "up": true
+    }
+  ]
+}

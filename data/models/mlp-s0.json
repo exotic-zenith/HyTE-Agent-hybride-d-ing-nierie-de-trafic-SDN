@@ -1,0 +1,21 @@
+{
+  "model_id": "mlp-s0",
+  "kind": "mlp",
+  "seed": 0,
+  "hidden": 256,
+  "layers": 2,
+  "train_topologies": [
+    "abilene"
+  ],
+  "sha256": "1fb144e8132c4d313fd7c4c8bc896566b97324c6b844f9562d243623a3c1e86c",
+  "created_at": "2026-12-03T00:45:33",
+  "n_parameters": 120606,
+  "metrics": {
+    "gap": 12.653116732785605,
+    "churn": 0.005328930500572145,
+    "mlu": 0.4993295709453858,
+    "n": 96.0
+  },
+  "n_nodes": 11,
+  "n_links": 28
+}

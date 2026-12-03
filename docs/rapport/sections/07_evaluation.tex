@@ -1,0 +1,282 @@
+\section{Évaluation}
+\label{sec:evaluation}
+
+\subsection{Protocole}
+
+\paragraph{Environnement.}
+Les campagnes utilisent le simulateur fluide de M6. La matrice de trafic
+réelle n'est connue que du simulateur ; l'agent ne voit que les compteurs de
+ports et doit l'estimer, exactement comme sur le banc Mininet. Chaque
+exécution compte 20 cycles de 5\,s.
+
+\paragraph{Plan d'expérience.}
+La campagne principale croise trois topologies (Abilene, anneau à 12 nœuds,
+grille $4\times4$), cinq graines et trois charges cibles (MLU d'ECMP visée à
+0,5, 0,7 et 0,9), soit 45 exécutions et 900 cycles par méthode. Les sept
+méthodes, ou \og bras \fg, voient exactement les mêmes matrices dans le même
+ordre : les comparaisons sont \emph{appariées}. Ces trois topologies font
+partie des topologies d'entraînement ; les matrices, elles, sont nouvelles.
+Les topologies non vues sont traitées section~\ref{sec:generalisation}.
+
+\paragraph{Bras comparés.}
+A1 ECMP et A2 plus court chemin (références classiques) ; A3 IA seule ;
+A4 HyTE complet ; deux ablations, A5 sans garde-fou et A8 avec la matrice
+réelle au lieu de l'estimation ; A9 oracle, qui applique à chaque cycle la
+solution du PL sur les chemins candidats et sur la matrice estimée.
+
+\paragraph{Statistiques.}
+Pour chaque indicateur, nous donnons la moyenne et son intervalle de
+confiance à 95\,\% (loi de Student). Deux bras sont comparés par le test des
+rangs signés de Wilcoxon~\cite{wilcoxon1945} sur les paires de cycles, et la
+taille d'effet par le $\delta$ de Cliff~\cite{cliff1993} ($|\delta|<0{,}15$ négligeable, $<0{,}33$ faible,
+$<0{,}47$ moyenne, au-delà grande). Les cycles d'une même exécution n'étant
+pas indépendants, nous refaisons les tests principaux sur les 45 moyennes
+par exécution ; les conclusions sont identiques.
+
+\subsection{Résultat principal : qualité du routage}
+
+\begin{table}[H]
+\centering
+\caption{Campagne principale (900 cycles appariés par bras). Écart à
+l'optimum avec IC à 95\,\% ; churn moyen et maximal ; part des cycles où une
+nouvelle configuration est appliquée ; latence moyenne d'un cycle.}
+\label{tab:principal}
+\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Bras & Écart à l'optimum (\%) & MLU & \makecell{Churn moy.\\/ max (\%)} &
+\makecell{Cycles\\appliqués} & \makecell{Latence\\(ms)} \\
+\midrule
+A2 Plus court chemin        & 72,8 [69,8 ; 75,8] & 0,714 & 1,2 / 45,8 & 100\,\% & 28,4 \\
+A1 ECMP                     & 55,6 [53,9 ; 57,3] & 0,663 & 0,0 / 0,0  & 100\,\% & 31,6 \\
+A3 IA seule                 & 27,0 [25,7 ; 28,4] & 0,553 & 7,0 / 38,4 & 100\,\% & 28,4 \\
+\rowcolor{hylight}
+\textbf{A4 HyTE complet}    & \textbf{8,9 [8,5 ; 9,4]} & \textbf{0,477} & 9,2 / \textbf{28,2} & \textbf{17\,\%} & 44,7 \\
+A5 sans garde-fou           & 7,0 [6,6 ; 7,4]    & 0,468 & 7,6 / 40,2 & 77\,\%  & 43,1 \\
+A8 matrice réelle           & 7,8 [7,3 ; 8,2]    & 0,472 & 9,0 / 36,3 & 21\,\%  & 32,7 \\
+A9 Oracle PL                & 5,4 [5,2 ; 5,7]    & 0,463 & 24,5 / 83,1 & 100\,\% & 29,8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/tb_fig_ecart_optimum.png}
+\caption{Écart moyen à l'optimum par bras, avec IC à 95\,\%.}
+\label{fig:ecart}
+\end{figure}
+
+Le tableau~\ref{tab:principal} et la figure~\ref{fig:ecart} donnent le
+résultat central. HyTE se place à 8,9\,\% de l'optimum, contre 27,0\,\% pour
+la politique seule et 55,6\,\% pour ECMP. L'écart avec la politique seule
+est significatif et grand ($p<10^{-4}$, $\delta=0{,}64$) ; au niveau des
+exécutions, HyTE fait mieux que la politique seule dans \textbf{45
+exécutions sur 45} ($p=6\cdot10^{-14}$). Il bat ECMP sur 100\,\% des cycles,
+contre 93,2\,\% pour la politique seule, qui fait donc parfois \emph{pire}
+que le routage classique. La vérification n'est pas un simple filet de
+sécurité : elle divise par trois l'écart de la proposition qu'elle reçoit.
+
+\paragraph{Effet de la topologie et de la charge.}
+L'écart de HyTE vaut 5,5\,\% sur Abilene, 9,2\,\% sur l'anneau et 12,0\,\%
+sur la grille, dont le grand diamètre multiplie les chemins presque
+équivalents. Quand la charge passe de 0,5 à 0,9, l'écart de la politique
+seule croît de 20,9 à 33,4\,\%, celui de HyTE seulement de 8,1 à 10,0\,\%.
+L'écart d'ECMP, lui, ne dépend pas de la charge : dans un modèle fluide, ECMP
+et l'optimum sont tous deux proportionnels au volume de trafic.
+
+\subsection{Stabilité}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{figures/tb_fig_decisions.png}
+\caption{Décisions par bras : part des cycles où une nouvelle configuration est appliquée (\textsc{apply}) ou la configuration courante conservée (\textsc{hold}).}
+\label{fig:decisions}
+\end{figure}
+
+La qualité seule ne suffit pas : l'oracle obtient la meilleure MLU (5,4\,\%)
+mais déplace en moyenne 24,5\,\% du trafic à chaque cycle, et jusqu'à
+83\,\%. HyTE n'applique une nouvelle configuration que dans 17\,\% des
+cycles (figure~\ref{fig:decisions}), soit 3,4 reconfigurations par exécution
+de 20 cycles contre 20 pour la politique seule et l'oracle : \textbf{5,9 fois
+moins}. Son churn maximal, 28\,\%, est le plus faible de toutes les méthodes
+adaptatives. Les codes de raison expliquent le reste : sur 900 cycles, 688
+sont conservés par hystérésis (G1, gain inférieur à 5\,\%), 50 par
+limitation du débit de reconfiguration (S2) et 10 par le délai minimal (S1) ;
+30 reconfigurations passent par une re-projection sous contrainte de churn
+(S3), et 6 sont des urgences (E1).
+
+\paragraph{Le prix de la stabilité.}
+Retirer le garde-fou (A5) améliore l'écart de 8,9 à 7,0\,\% mais fait passer
+la part de cycles appliqués de 17 à 77\,\% et le churn maximal de 28 à
+40\,\%. Le garde-fou échange donc 1,9 point de MLU contre 4,6 fois moins de
+reconfigurations ; ce compromis se règle par le seuil d'hystérésis.
+
+\subsection{Coût de l'estimation et surcoût de calcul}
+
+Avec la matrice réelle (A8), l'écart passe de 8,9 à 7,8\,\% : l'erreur
+d'estimation coûte 1,1 point, avec une taille d'effet négligeable
+($\delta=0{,}12$). La tomogravité suffit donc à notre usage.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.74\linewidth]{figures/tb_fig_latence_modules.png}
+\caption{Latence moyenne d'un cycle, module par module.}
+\label{fig:latence}
+\end{figure}
+
+Un cycle hybride dure 44,7\,ms en moyenne, contre 28,4\,ms pour la politique
+seule (figure~\ref{fig:latence}) : le surcoût de 16\,ms tient presque
+entièrement à la vérification (15,5\,ms), la politique (12,5\,ms) et
+l'estimation (13,4\,ms) étant communes aux deux. Le cycle complet occupe
+ainsi 1,1\,\% de l'échéance de 4\,s. Sur les topologies de 20 à 30 nœuds,
+il atteint 191\,ms, dont 100\,ms d'estimation : c'est la tomogravité, et non
+la vérification, qui limitera le passage à l'échelle.
+
+\subsection{Généralisation à des topologies non vues}
+\label{sec:generalisation}
+
+La politique \texttt{gnn-s0} est appliquée sans réentraînement à trois
+topologies absentes de l'entraînement (5 graines, charge 0,7, 15 cycles).
+
+\begin{table}[H]
+\centering
+\caption{Écart à l'optimum (\%) sur les topologies non vues.}
+\label{tab:generalisation}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Bras & Waxman 20 nœuds & Waxman 30 nœuds & Grille $5\times5$ & Moyenne [IC 95\,\%] \\
+\midrule
+A1 ECMP          & 69,2 & 52,6 & 70,8 & 64,2 [61,0 ; 67,4] \\
+A3 IA seule      & 46,0 & 19,6 & 42,4 & 36,0 [32,4 ; 39,6] \\
+\rowcolor{hylight}
+\textbf{A4 HyTE} & \textbf{10,0} & \textbf{5,0} & \textbf{19,5} & \textbf{11,5 [10,3 ; 12,7]} \\
+A9 Oracle PL     & 4,5  & 4,9  & 10,2 & 6,5 [5,9 ; 7,2] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le tableau~\ref{tab:generalisation} montre les deux faces du résultat. La
+politique seule généralise mal : son écart passe de 27\,\% sur les
+topologies vues à 36\,\% en moyenne, et elle ne bat plus ECMP que dans
+85\,\% des cycles. Le vérificateur comble l'essentiel de cette perte :
+HyTE reste à 11,5\,\% de l'optimum et bat ECMP dans 100\,\% des cycles. La
+grille $5\times5$ (diamètre 8) reste le cas le plus difficile pour tous les
+bras, oracle compris.
+
+\paragraph{Profondeur du GNN.}
+Le tableau~\ref{tab:profondeur} reprend la mesure qui a fixé $L=6$. Elle
+n'a été faite qu'avec une graine par configuration : les différences sont du
+même ordre que la variabilité entre graines, et ce choix reste à confirmer.
+
+\begin{table}[H]
+\centering
+\caption{Écart de la politique seule (\%) selon le nombre de couches
+(une graine par configuration).}
+\label{tab:profondeur}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Couches $L$ & Topologies vues & Topologies non vues & Grille $5\times5$ \\
+\midrule
+4 & 26,4 & 45,2 & 64 \\
+\rowcolor{hylight}
+6 & \textbf{24,1} & \textbf{40,2} & \textbf{50} \\
+8 & 27,6 & 43,2 & 63 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Graphe ou perceptron ?}
+
+La conception justifiait le GNN par sa capacité à servir plusieurs
+topologies. Pour mesurer ce qu'il apporte \emph{sur une topologie fixe},
+nous comparons sur Abilene (5 graines, 3 charges, 15 cycles) un perceptron
+à deux couches cachées de 256 neurones et un GNN de même taille, tous deux
+entraînés sur Abilene seule par la même méthode.
+
+\begin{table}[H]
+\centering
+\caption{Graphe contre perceptron sur Abilene (675 cycles par bras).}
+\label{tab:perceptron}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Bras & Écart à l'optimum (\%) & Churn moyen (\%) & Bat ECMP \\
+\midrule
+A1 ECMP                 & 41,5 [39,8 ; 43,3] & 0,0  & -- \\
+IA seule, GNN           & 23,9 [21,9 ; 25,9] & 10,6 & 91\,\% \\
+IA seule, perceptron    & 9,1 [8,1 ; 10,2]   & 1,9  & 100\,\% \\
+Hybride, perceptron     & 8,6 [7,6 ; 9,7]    & 3,5  & 100\,\% \\
+\rowcolor{hylight}
+Hybride, GNN            & 7,0 [6,0 ; 8,0]    & 8,6  & 100\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le résultat contredit notre hypothèse initiale (tableau~\ref{tab:perceptron}).
+Sur sa topologie d'entraînement, le perceptron seul est nettement meilleur
+que le GNN seul (9,1 contre 23,9\,\%) et plus stable. Une explication
+plausible : le perceptron voit tout le réseau d'un coup, alors que le GNN
+doit reconstruire l'état global par passage de messages. Avec le
+vérificateur, l'ordre s'inverse légèrement (7,0 contre 8,6\,\%) mais la
+taille d'effet est négligeable ($p=0{,}03$). L'avantage du GNN reste réel
+mais ailleurs : le perceptron, dont l'entrée a la taille du réseau, ne peut
+tout simplement pas être appliqué à une autre topologie.
+
+\subsection{Pannes de lien}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{figures/pan_fig_mlu_cycles.png}
+\caption{MLU moyenne autour d'une panne de lien au cycle 8 (Abilene et
+grille $4\times4$, 5 graines). La courbe en tirets est l'optimum, recalculé
+sur la topologie dégradée.}
+\label{fig:pannes}
+\end{figure}
+
+Un lien tombe au cycle 8 de chaque exécution (figure~\ref{fig:pannes}). Le
+simulateur signale la panne à l'agent comme le ferait un message
+\texttt{PORT\_STATUS}, et la règle d'urgence R4 déclenche un nouveau calcul
+sans attendre les règles de stabilité. Le réflexe local du contrôleur, qui
+retire les seaux touchés avant même ce calcul, n'existe que sur le banc
+réel et n'est pas modélisé ici. Sur l'ensemble de la campagne, HyTE reste à
+9,2\,\% de l'optimum contre 22,6\,\% pour la politique seule et 46,3\,\%
+pour ECMP. Le critère strict de rétablissement (revenir à moins de 5\,\% de
+l'optimum) est atteint dans 57\,\% des 30 pannes, en un cycle en moyenne ;
+après la panne, l'écart moyen de HyTE reste compris entre 8 et 12\,\%, sans
+divergence.
+
+\subsection{Injection de fautes}
+
+Un garde-fou dont on n'a jamais vu le déclenchement n'est pas un garde-fou.
+Nous corrompons donc une proposition sur trois de la politique, selon sept
+types de fautes (Abilene, 3 graines, 15 cycles).
+
+\begin{table}[H]
+\centering
+\caption{Réaction à 105 fautes injectées : 100\,\% conformes à l'attendu.}
+\label{tab:fautes}
+\small
+\begin{tabularx}{\linewidth}{@{}L{4.4cm} c Y c@{}}
+\toprule
+Faute & Contrôle & Réaction observée & Conforme \\
+\midrule
+Proportion non finie (NaN)          & C1 & rejet, repli ECMP (15/15)          & 100\,\% \\
+Moitié des couples absents          & C2 & rejet, repli ECMP (15/15)          & 100\,\% \\
+Proportions ne sommant pas à 1      & C3 & projection, puis 3 appliquées, 12 conservées & 100\,\% \\
+Lien inexistant                     & C4 & projection, puis 2 appliquées, 13 conservées & 100\,\% \\
+Chemin avec boucle                  & C5 & projection, puis 2 appliquées, 13 conservées & 100\,\% \\
+Trop de seaux                       & C6 & projection, puis 3 appliquées, 12 conservées & 100\,\% \\
+Tout le trafic sur un chemin        & C7 & projection, puis 15 conservées     & 100\,\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Aucune faute n'atteint le plan de données (tableau~\ref{tab:fautes}). Les
+fautes réparables par projection n'ont aucun coût mesurable : l'écart moyen
+reste entre 4,6 et 5,9\,\%, comme sans faute. Les fautes structurelles en ont
+un : le repli installe ECMP, et les règles de stabilité (S2, G1) retardent
+ensuite le retour au routage optimisé, si bien que l'écart moyen de ces bras
+monte à 24,7\,\%. C'est le comportement voulu, prudent après une anomalie,
+mais il suggère d'exempter la sortie de repli de la limite de débit.

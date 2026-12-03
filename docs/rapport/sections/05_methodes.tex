@@ -1,0 +1,218 @@
+\section{Méthodes}
+\label{sec:methodes}
+
+\subsection{Perception : estimer la matrice de trafic}
+\label{sec:perception}
+
+Le contrôleur mesure $|E|$ charges de liens, mais la matrice compte
+$|V|(|V|-1)$ inconnues : le problème est sous-déterminé. Nous suivons la
+tomogravité de Zhang et al.~\cite{zhang2003}. Les ports d'accès des hôtes
+donnent le trafic émis $o_s$ et reçu $i_t$ par chaque nœud, d'où un a priori
+gravitaire $g_{s,t}=o_s\,i_t/\sum_v i_v$. L'estimation résout ensuite un
+problème de moindres carrés positifs, régularisé vers cet a priori :
+\begin{equation}
+  \hat d=\arg\min_{d\ge 0}\;\|A d-y\|_2^2+\lambda_g\,\|d-g\|_2^2,
+\end{equation}
+où $y$ est le vecteur des charges mesurées et $A$ la matrice de routage
+déduite de la configuration courante ($\lambda_g=0{,}1$). Un lissage
+exponentiel ($\alpha=0{,}5$) amortit le bruit de mesure. L'indice de
+confiance $\kappa=1-\|y-A\hat d\|/\|y\|$ quantifie l'accord entre
+l'estimation et les mesures ; le garde-fou refuse d'agir quand il passe
+sous $0{,}8$ (règle R3). La conception prévoyait aussi un correcteur appris
+(régression ridge partagée entre couples) ; il est implémenté mais ne
+réduit pas l'erreur mesurée, et nous le désactivons
+(section~\ref{sec:discussion}).
+
+\subsection{Politique sur graphe et décodage softmin}
+\label{sec:politique}
+
+\paragraph{Observation.}
+L'état est un graphe dont toutes les caractéristiques sont sans dimension,
+condition nécessaire pour qu'une même politique serve des réseaux de tailles
+différentes. Chaque nœud porte quatre valeurs (trafic entrant et sortant
+estimés rapportés à la capacité moyenne, degré normalisé, indicateur de nœud
+de bord) et chaque lien cinq (capacité normalisée, utilisation mesurée,
+charge prévue sous plus court chemin, poids précédent, état actif ou non).
+
+\paragraph{Réseau.}
+Le GNN empile $L=6$ couches de type GINE~\cite{gilmer2017,hu2020}, de dimension
+cachée 64, qui intègrent les caractéristiques de lien dans les messages. Une
+couche propage l'information d'un saut : avec trop peu de couches, la
+politique ne distingue pas des chemins qui ne divergent qu'au-delà de son
+horizon ; avec trop, les représentations se confondent (sur-lissage). Le
+tableau~\ref{tab:profondeur} justifie le choix de $L=6$. Une tête par lien
+produit une sortie $\mu_e$ ; le modèle compte 129\,993 paramètres, quelle que
+soit la topologie.
+
+\paragraph{Une action par lien, pas par chemin.}
+La politique ne choisit pas des proportions par couple, dont le nombre
+croîtrait comme $|V|^2K$ : elle produit un poids par lien,
+$w_e=1+(W_{\max}-1)\,\sigma(\mu_e)$ avec $W_{\max}=20$. Le routage s'en déduit
+par la fonction \emph{softmin}~\cite{valadarsky2017} :
+\begin{equation}
+  x_{k,p}=\frac{\exp\bigl(-\beta\sum_{e\in p}w_e\bigr)}
+               {\sum_{q\in\mathcal{P}_k}\exp\bigl(-\beta\sum_{e\in q}w_e\bigr)},
+  \qquad \beta=1.
+  \label{eq:softmin}
+\end{equation}
+Les proportions inférieures à $x_{\min}=0{,}05$ sont annulées et le reste
+renormalisé, ce qui borne le nombre de seaux OpenFlow.
+
+\subsection{Entraînement}
+\label{sec:entrainement}
+
+\paragraph{Descente de gradient directe sur la MLU.}
+La chaîne $\mu\mapsto w\mapsto x\mapsto \ell\mapsto\mathrm{MLU}$ est
+différentiable sauf le maximum final, que nous remplaçons par un maximum lisse
+$\mathrm{MLU}_\tau=\tau\log\sum_e\exp(u_e/\tau)$ où $u_e=\ell_e/c_e$. La perte
+est $\mathrm{MLU}_\tau/U^\star$, normalisée par l'optimum pour que toutes les
+matrices pèsent autant. La température décroît de $0{,}20$ à $0{,}02$ au fil
+des 80 époques : large au début, le gradient remonte vers tous les liens
+chargés ; serrée à la fin, il se concentre sur le pire lien. Un pas ne coûte
+qu'une passe avant et arrière, sans PL dans la boucle, et le gradient est
+exact au lieu d'être estimé par échantillonnage.
+
+\paragraph{PPO.}
+Un affinage par PPO~\cite{schulman2017} est implémenté (avantage GAE,
+divergence KL suivie par dimension) pour optimiser les termes non
+différentiables, churn et pénalité d'invalidité. Dans nos essais, il n'a pas
+amélioré l'écart à l'optimum dans le budget de calcul disponible ;
+\emph{les modèles évalués dans ce rapport sont issus du seul entraînement
+différentiable}. Le terme de stabilité est pris en charge par le
+vérificateur et le garde-fou.
+
+\paragraph{Données.}
+La politique principale (\texttt{gnn-s0}) est entraînée sur huit topologies :
+Abilene~\cite{knight2011} (11 nœuds, 28 liens orientés) et sept topologies
+synthétiques (anneaux avec cordes, grilles, graphes de Waxman de 14 à 24
+nœuds). Trois autres topologies, jamais vues pendant l'entraînement ni le
+réglage, servent à mesurer la généralisation : Waxman à 20 et 30 nœuds et
+grille $5\times5$ (diamètre 8). Les matrices suivent un modèle gravitaire
+avec variations diurnes et bruit, à des charges cibles de 0,3 à 0,9.
+
+\subsection{Vérification : contrôler puis projeter}
+\label{sec:verification}
+
+Le tableau~\ref{tab:controles} liste les sept contrôles appliqués à chaque
+proposition. C1 et une absence massive de couples (plus de 10\,\% au titre
+de C2) sont \emph{structurels} : la proposition est rejetée sans tentative
+de réparation et le garde-fou replie. Les autres violations sont réparées par
+projection.
+
+\begin{table}[H]
+\centering
+\caption{Contrôles du vérificateur et traitement d'une violation.}
+\label{tab:controles}
+\small
+\begin{tabularx}{\linewidth}{@{}l L{4.6cm} Y@{}}
+\toprule
+& Propriété vérifiée & Traitement si violée \\
+\midrule
+C1 & Valeurs finies, structure bien formée & Rejet, repli ECMP (V1) \\
+C2 & Tous les couples OD présents & Rejet si $>10\,\%$ manquent, sinon projection \\
+C3 & Proportions positives, somme égale à 1 & Projection \\
+C4 & Chemins formés de liens existants et actifs & Projection sur le catalogue \\
+C5 & Chemins sans boucle & Projection sur le catalogue \\
+C6 & Au plus $B=8$ seaux par groupe & Projection, seuil $x_{\min}$ \\
+C7 & Aucune capacité dépassée ($\mathrm{MLU}\le 1$) & Projection \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Programme de projection (PL-P).}
+Soit $r_{k,p}$ la proposition. Le vérificateur résout
+\begin{equation}
+\begin{aligned}
+  \min_{x,\,U,\,\delta}\; & U+\lambda\sum_{k}\frac{d_k}{D}\sum_{p}\delta_{k,p}\\
+  \text{s.c.}\; & \textstyle\sum_{p} x_{k,p}=1 && \forall k,\\
+  & \textstyle\sum_{k}\sum_{p\ni e} d_k\,x_{k,p}\le U\,c_e && \forall e,\\
+  & \delta_{k,p}\ge \pm\,(x_{k,p}-r_{k,p}),\quad x,\delta\ge 0,
+\end{aligned}
+\label{eq:plp}
+\end{equation}
+avec $D=\sum_k d_k$ et $\lambda=0{,}1$. Le paramètre $\lambda$ règle le
+compromis : petit, le PL vise l'optimum sur les chemins candidats ; grand, il
+reste collé à la proposition. Quand la proposition est déjà admissible, le PL
+est restreint à son \emph{support} : il ne change que les proportions des
+chemins choisis par la politique (\emph{affinage}). Sinon, tous les chemins
+candidats actifs sont ouverts (\emph{projection}). Sur demande du garde-fou
+(règle R8), une contrainte supplémentaire
+$\mathrm{churn}(x,x^c)\le\gamma$ borne le trafic déplacé. Les PL sont résolus
+par HiGHS~\cite{highs2018} avec une limite de 0,5\,s ; l'optimum de
+référence est recoupé par un second solveur (CBC via PuLP) dans les tests.
+
+\begin{algorithm}[H]
+\caption{Vérification d'une proposition}
+\label{alg:verif}
+\small
+\begin{algorithmic}[1]
+\Require proposition $r$, estimation $\hat D$, configuration courante $x^c$
+\Ensure rapport (statut, violations) et candidat $x$ ou rien
+\State $\mathcal{V}\gets$ contrôles C1--C6 sur $r$
+\If{$\mathcal{V}$ est structurel} \Return (\textsc{rejected}, $\mathcal{V}$), rien \EndIf
+\State ajouter C7 à $\mathcal{V}$ si $\mathrm{MLU}(r)>1$
+\If{$\mathcal{V}=\emptyset$}
+  \State $x\gets$ PL-P restreint au support de $r$ \Comment{affinage}
+  \If{échec ou gain relatif $<1\,\%$} \Return (\textsc{accepted}), $r$ \EndIf
+  \State \Return (\textsc{refined}), $x$
+\Else
+  \State $x\gets$ PL-P sur tous les chemins candidats actifs \Comment{projection}
+  \State \Return (\textsc{projected}, $\mathcal{V}$), $x$
+\EndIf
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Garde-fou}
+\label{sec:gardefou}
+
+Le garde-fou est une chaîne de responsabilité : les règles R0 à R8 sont
+examinées dans l'ordre, la première qui conclut décide, et R9 surveille le
+résultat après application (tableau~\ref{tab:regles}). Chaque décision porte
+un code de raison, ce qui rend le comportement auditable : le journal dit
+\emph{pourquoi} l'agent n'a pas bougé. L'ordre encode les priorités :
+l'opérateur, puis la validité, puis le temps, puis la confiance, puis
+l'urgence, et seulement ensuite la stabilité. Une urgence (panne, MLU
+$\ge 0{,}9$) saute les règles de stabilité mais jamais celles de validité.
+
+\begin{table}[H]
+\centering
+\caption{Règles du garde-fou, dans l'ordre d'évaluation. Paramètres par défaut.}
+\label{tab:regles}
+\small
+\begin{tabularx}{\linewidth}{@{}l L{2.6cm} Y l@{}}
+\toprule
+& Règle & Condition et effet & Codes \\
+\midrule
+R0 & Opérateur & gel $\Rightarrow$ conserver ; repli forcé $\Rightarrow$ ECMP & O1, O2 \\
+R1 & Validité & proposition rejetée par M4 $\Rightarrow$ repli & V1 \\
+R2 & Échéance & cycle $>4$\,s $\Rightarrow$ conserver ; 3 fois $\Rightarrow$ repli & D1, D2 \\
+R3 & Confiance & $\kappa<0{,}8$ $\Rightarrow$ conserver ; 3 fois $\Rightarrow$ repli & P1, P2 \\
+R4 & Urgence & panne ou MLU $\ge0{,}9$ $\Rightarrow$ appliquer sans R5--R8 & E1 \\
+R5 & Hystérésis & gain de MLU $<5\,\%$ $\Rightarrow$ conserver & G1 \\
+R6 & Délai minimal & moins de 10\,s depuis la dernière reconfiguration & S1 \\
+R7 & Débit & déjà 3 reconfigurations dans la fenêtre de 60\,s & S2 \\
+R8 & Churn & churn $>20\,\%$ $\Rightarrow$ re-projection sous contrainte, sinon conserver & S3 \\
+R9 & Après application & MLU dégradée de $>10\,\%$ deux cycles $\Rightarrow$ retour arrière ; 2 retours $\Rightarrow$ repli & M1, M2 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Après un repli, l'agent continue à calculer des propositions \og en
+ombre \fg{} sans les appliquer ; il ne reprend la main qu'après un délai de
+60\,s et trois propositions valides consécutives.
+
+\subsection{Exécution sur le plan de données}
+\label{sec:execution}
+
+L'application Ryu traduit une configuration en règles OpenFlow~1.3. Chaque
+chemin reçoit une étiquette MPLS (à partir de 16, les valeurs 0 à 15 étant
+réservées~\cite{rfc3032}). Au commutateur d'entrée, un groupe \texttt{SELECT}
+par destination répartit les flux entre ses seaux selon les poids $x_{k,p}$
+arrondis ; chaque seau pousse l'étiquette du chemin. Les commutateurs de
+transit commutent sur l'étiquette, et le dernier saut la retire. La mise à
+jour suit le principe en deux phases de Reitblatt et al.~\cite{reitblatt2012} :
+les règles de transit des nouveaux chemins sont installées et confirmées par
+une barrière OpenFlow avant que les groupes d'entrée ne basculent, puis les
+anciennes règles sont retirées. Sur une panne de lien, un réflexe local
+bascule immédiatement les groupes concernés sur leurs seaux survivants et un
+événement déclenche un cycle d'urgence de l'agent.

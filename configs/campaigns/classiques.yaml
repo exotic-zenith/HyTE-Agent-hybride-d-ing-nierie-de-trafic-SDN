@@ -1,0 +1,32 @@
+# Campagne de reference : methodes classiques et borne, sans politique
+# apprise. Elle tourne sans modele entraine, ce qui en fait le test de fumee
+# de toute la chaine d'evaluation.
+#
+#   python -m hyte.cli eval --campaign configs/campaigns/classiques.yaml
+
+name: classiques
+topologies: [abilene, synth-ring12]
+seeds: [0, 1, 2, 3, 4]
+target_loads: [0.5, 0.8]
+cycles: 10
+period_s: 5.0
+output_dir: results
+
+arms:
+  - name: A1 classique (ECMP)
+    mode: ecmp
+    policy: ecmp
+    verifier: false
+    shield: false
+
+  - name: A2 plus court chemin
+    mode: spf
+    policy: spf
+    verifier: false
+    shield: false
+
+  - name: A9 oracle PL
+    mode: oracle
+    policy: oracle
+    verifier: false
+    shield: false

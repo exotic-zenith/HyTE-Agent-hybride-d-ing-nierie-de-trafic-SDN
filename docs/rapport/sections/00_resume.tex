@@ -1,0 +1,45 @@
+\begin{abstract}
+\noindent
+L'ingénierie de trafic cherche le routage qui minimise l'utilisation maximale
+des liens (MLU) d'un réseau. La programmation linéaire en donne l'optimum,
+mais le recalcul de zéro à chaque cycle déplace une grande partie du trafic et
+déstabilise le réseau. Les agents d'apprentissage par renforcement décident
+en quelques millisecondes, mais sans garantie de validité. Nous présentons
+HyTE, un agent hybride pour réseaux SDN dans lequel un réseau de neurones sur
+graphe \emph{propose} un poids par lien, un programme linéaire \emph{projette}
+cette proposition sur l'ensemble des routages admissibles en restant proche
+d'elle, et un garde-fou à règles décide de l'appliquer ou de \emph{replier}
+sur ECMP. La politique est entraînée par descente de gradient directement sur
+une MLU lissée, ce que permet le caractère différentiable du routage
+\og softmin \fg. Sur 900 cycles de contrôle appariés par
+méthode (trois topologies, cinq graines, trois charges), HyTE se place à
+8,9\,\% de l'optimum [IC\,95\,\% : 8,5--9,4], contre 55,6\,\% pour ECMP et
+27,0\,\% pour l'agent RL seul ($p<10^{-4}$, test de Wilcoxon apparié), avec
+5,9 fois moins de reconfigurations que l'agent seul et un surcoût de 16\,ms
+par cycle. L'oracle linéaire, meilleur sur la MLU (5,4\,\%), déplace jusqu'à
+83\,\% du trafic d'un cycle à l'autre, contre 28\,\% pour HyTE. Nous
+rapportons aussi les limites mesurées : la politique seule généralise mal aux
+topologies non vues, et c'est le vérificateur qui comble l'écart.
+\end{abstract}
+
+\noindent\textbf{Mots-clés :} ingénierie de trafic, réseaux définis par
+logiciel, apprentissage par renforcement, réseaux de neurones sur graphe,
+programmation linéaire, agent hybride, garde-fou.
+
+\renewcommand{\abstractname}{Abstract}
+\begin{abstract}
+\noindent
+\foreignlanguage{english}{Traffic engineering seeks the routing that
+minimizes the maximum link utilization (MLU). Linear programming yields the
+optimum, but re-solving from scratch at every cycle moves much of the traffic
+and destabilizes the network, while reinforcement-learning agents decide in
+milliseconds without any validity guarantee. We present HyTE, a hybrid SDN
+agent in which a graph neural network proposes one weight per link, a linear
+program projects the proposal onto the feasible set while staying close to
+it, and a rule-based shield decides whether to apply it or fall back to ECMP.
+Over 900 paired control cycles per method, HyTE stays within 8.9\% of the optimum,
+against 55.6\% for ECMP and 27.0\% for the RL agent alone, with 5.9 times
+fewer reconfigurations than the agent alone and a 16\,ms overhead per cycle.}
+\end{abstract}
+
+\vspace{4pt}

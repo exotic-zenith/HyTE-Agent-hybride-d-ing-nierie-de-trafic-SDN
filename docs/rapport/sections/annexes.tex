@@ -1,0 +1,61 @@
+\appendix
+\section{Contributions individuelles}
+\label{ann:contributions}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Répartition du travail. Chaque responsable a conçu, codé et testé
+ses modules, et rédigé la partie correspondante du rapport.}
+\begin{tabularx}{\linewidth}{@{}l L{3.4cm} Y@{}}
+\toprule
+& Membre & Responsabilités \\
+\midrule
+T1 & Idriss Rebah & Chef de projet et intégrateur : contrats entre modules,
+  orchestrateur MAPE-K (M8), base de connaissances, interface en ligne de
+  commande, coordination du rapport. \\
+T2 & Mohamed Mehdi Frikha & Banc d'essai (M1) : topologies réelles et
+  synthétiques, générateur de trafic, script Mininet, simulateur fluide,
+  reproductibilité (graines, Docker). \\
+T3 & Fares Jebali & Évaluation (M9) : campagnes appariées, statistiques,
+  injection de fautes, figures ; politiques de référence ECMP et SPF. \\
+T4 & Fares Jebali & Journal des changements lisible (M7) et ses contrôles
+  déterministes. \\
+T5 & Khalil Chikhaoui & Vérification (M4) : contrôles C1--C7, PL d'optimum
+  et de projection, recoupement par un second solveur, oracle. \\
+T6 & Ala Bouzidi & Décision (M3) : encodage en graphe, GNN, décodage
+  softmin, pré-entraînement différentiable, PPO, perceptron de comparaison. \\
+T7 & Dhiya Lakhdhar & Exécution (M6) : application Ryu, traduction
+  OpenFlow (groupes \texttt{SELECT}, MPLS), mise à jour en deux phases,
+  réflexe sur panne, API REST. \\
+T8 & Rayen Guedri & Perception (M2) : tomogravité et indice de confiance ;
+  garde-fou (M5) : règles R0--R9, repli et sortie de repli. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Reproduire les résultats}
+\label{ann:reproduction}
+
+Le guide complet (installation, tests, banc Mininet) est le fichier
+\texttt{README.md} du dépôt. Les résultats de ce rapport se reproduisent sur
+un poste sans GPU en une quinzaine de minutes :
+
+\begin{small}
+\begin{verbatim}
+python -m venv .venv && source .venv/bin/activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+python -m pytest -q                                 # 80 tests
+python -m hyte.cli eval --campaign configs/campaigns/trois_bras.yaml
+bash scripts/run_experiments.sh                     # toutes les campagnes
+\end{verbatim}
+\end{small}
+
+Le modèle évalué, \texttt{data/models/gnn-s0.pt}, est fourni avec son
+empreinte SHA-256 ; pour le réentraîner :
+\begin{small}
+\begin{verbatim}
+python -m hyte.cli train --config configs/train_gnn.yaml --seed 0 --ppo-steps 0
+\end{verbatim}
+\end{small}

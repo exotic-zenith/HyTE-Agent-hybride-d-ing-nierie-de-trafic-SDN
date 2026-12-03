@@ -1,0 +1,44 @@
+# Ablation "graphe contre perceptron" demandee par la fiche.
+#
+# Les deux politiques sont entrainees sur Abilene seule, avec le meme budget
+# (configs/train_gnn_abilene.yaml et configs/train_mlp.yaml). On les compare
+# seules (IA seule) et dans l'hybride.
+#
+#   python -m hyte.cli train --config configs/train_mlp.yaml
+#   python -m hyte.cli train --config configs/train_gnn_abilene.yaml
+#   python -m hyte.cli eval  --campaign configs/campaigns/perceptron.yaml
+
+name: perceptron
+topologies: [abilene]
+seeds: [0, 1, 2, 3, 4]
+target_loads: [0.5, 0.7, 0.9]
+cycles: 15
+period_s: 5.0
+k_paths: 4
+model_dir: data/models
+output_dir: results
+
+arms:
+  - name: A1 classique (ECMP)
+    mode: ecmp
+    policy: ecmp
+
+  - name: IA seule, perceptron
+    mode: ia_seule
+    policy: mlp
+    model_id: mlp-s0
+
+  - name: IA seule, GNN
+    mode: ia_seule
+    policy: gnn
+    model_id: gnn-abilene
+
+  - name: hybride, perceptron
+    mode: hybride
+    policy: mlp
+    model_id: mlp-s0
+
+  - name: hybride, GNN
+    mode: hybride
+    policy: gnn
+    model_id: gnn-abilene

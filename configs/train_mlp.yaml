@@ -1,0 +1,36 @@
+# Variante a perceptron multicouche : bras d'ablation "graphe contre
+# perceptron" demande par la fiche.
+#
+#   python -m hyte.cli train --config configs/train_mlp.yaml --seed 0
+#
+# Le perceptron prend en entree la concatenation de toutes les
+# caracteristiques et produit une sortie par lien. Ses dimensions dependent
+# donc de la topologie : il ne peut etre entraine que sur UNE topologie, et
+# ne peut pas etre evalue sur une autre. C'est exactement la limite que
+# l'ablation doit mettre en evidence, et la raison d'etre du GNN.
+
+seed: 0
+kind: mlp
+model_id: mlp-s0
+
+train_topologies: [abilene]
+test_topologies: []          # aucun : le perceptron ne transfere pas
+
+episode_length: 12
+series_per_topology: 8
+target_loads: [0.3, 0.5, 0.7, 0.9]
+k_paths: 4
+fail_prob: 0.1
+
+hidden: 256
+
+pretrain: true
+pretrain_epochs: 80
+pretrain_lr: 0.001
+pretrain_batch: 16
+
+ppo_steps: 20000
+ppo_steps_per_update: 512
+ppo_batch: 128
+ppo_epochs: 6
+ppo_lr: 0.0001

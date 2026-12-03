@@ -1,0 +1,29 @@
+\section{Conclusion et perspectives}
+\label{sec:conclusion}
+
+Nous avons présenté HyTE, un agent d'ingénierie de trafic SDN dans lequel un
+réseau de neurones sur graphe propose un routage, un programme linéaire le
+vérifie et le projette sur l'ensemble admissible en restant proche de lui,
+et un garde-fou à règles décide de l'appliquer. Sur 900 cycles appariés par
+méthode, HyTE se place à 8,9\,\% de l'optimum, trois fois plus près que la
+politique seule et six fois plus près qu'ECMP, tout en reconfigurant le
+réseau 5,9 fois moins souvent que la politique seule et en ne déplaçant
+jamais plus de 28\,\% du trafic. Le surcoût de la vérification, 16\,ms par
+cycle, est négligeable devant la période de contrôle. Sur des topologies
+jamais vues, la politique seule se dégrade, mais l'agent hybride reste à
+11,5\,\% de l'optimum. Les 105 fautes injectées ont toutes été arrêtées
+avant le plan de données.
+
+Ces résultats soutiennent la thèse du projet : \emph{l'apprentissage
+propose, l'optimisation vérifie}. Aucun des deux ne suffit seul ; ensemble,
+ils offrent la vitesse et la capacité d'adaptation du premier avec les
+garanties du second.
+
+\paragraph{Perspectives.}
+La priorité est de valider le système sur le banc Mininet et Ryu, qui est
+prêt, pour mesurer ce que le simulateur ignore : temps de mise à jour,
+réordonnancement, charge du contrôleur. Viennent ensuite l'évaluation sur
+des traces réelles et des topologies plus grandes, ce qui demandera une
+estimation de trafic plus rapide ; l'entraînement de plusieurs modèles pour
+mesurer la variance due à l'apprentissage ; et un garde-fou dont les seuils
+s'adaptent à la charge, afin de réduire le coût de la sortie de repli.

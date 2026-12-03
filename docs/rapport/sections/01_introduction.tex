@@ -1,0 +1,81 @@
+\section{Introduction}
+\label{sec:intro}
+
+L'ingénierie de trafic (TE) répartit les flux d'un réseau sur ses chemins de
+façon à éviter qu'un lien ne sature pendant que d'autres restent sous-utilisés.
+Son indicateur le plus courant est l'utilisation maximale des liens (MLU) :
+tant qu'elle reste loin de 1, le réseau absorbe les pointes de trafic sans
+perte. Les réseaux définis par logiciel (SDN) rendent ce problème pilotable :
+un contrôleur central observe les compteurs de tous les commutateurs et
+installe des règles de répartition par OpenFlow~\cite{mckeown2008}.
+
+Deux familles d'approches s'opposent pour décider de ces règles. La
+\emph{programmation linéaire} (PL) calcule le routage multi-flot qui minimise
+la MLU~\cite{swan2013}. Elle est exacte, mais elle repart de zéro à chaque
+cycle : deux matrices de trafic voisines peuvent produire deux optimums très
+différents, et le réseau déplace alors une grande part de son trafic sans
+réel bénéfice. L'\emph{apprentissage par renforcement} (RL) apprend au
+contraire une politique qui décide en quelques millisecondes et qui peut
+intégrer la stabilité dans sa récompense~\cite{valadarsky2017,stampa2017}. Mais
+une politique apprise ne donne aucune garantie : elle peut proposer un routage
+qui sature un lien, qui oublie un couple origine-destination, ou qui dégrade
+brutalement le réseau sur une topologie qu'elle n'a jamais vue.
+
+Ce travail étudie une troisième voie, dite \emph{hybride} : l'agent RL
+\emph{propose}, un optimiseur linéaire \emph{vérifie}, et un garde-fou décide
+s'il faut appliquer, conserver la configuration courante ou replier sur une
+configuration sûre. L'idée rejoint le \emph{shielding} en RL
+sûr~\cite{alshiekh2018} et les travaux récents qui accélèrent l'optimisation
+par l'apprentissage~\cite{teal2023}. La question que nous posons est
+expérimentale : \emph{cette combinaison fait-elle mieux que chacune de ses
+parties, sur la MLU comme sur la stabilité, et à quel coût en temps de
+décision ?}
+
+\paragraph{Contributions.}
+Nous présentons HyTE (\emph{Hybrid Traffic Engineering}), un agent complet
+réalisé par un groupe de sept étudiants, et nous en mesurons les propriétés.
+\begin{enumerate}
+  \item Une \textbf{politique sur graphe} qui produit un poids par lien,
+        transformé en répartition sur $K=4$ chemins par une fonction
+        \emph{softmin}. Comme toute la chaîne est différentiable, la politique
+        s'entraîne directement sur la MLU, sans PL dans la boucle
+        d'apprentissage, et s'applique sans modification à des topologies de
+        tailles différentes (section~\ref{sec:methodes}).
+  \item Un \textbf{vérificateur} qui contrôle sept propriétés de la
+        proposition (schéma, couverture, conservation, existence des liens,
+        absence de boucle, limite matérielle, capacité), puis la
+        \emph{projette} sur l'ensemble admissible par un PL qui reste proche
+        d'elle au sens $L_1$, au lieu de la remplacer par l'optimum.
+  \item Un \textbf{garde-fou} de dix règles ordonnées (R0 à R9) qui encode
+        l'hystérésis, la limitation du nombre de reconfigurations, la borne
+        sur le trafic déplacé et le repli sur ECMP, chacune avec un code de
+        raison traçable.
+  \item Une \textbf{exécution SDN} sur Ryu et Open vSwitch (groupes
+        \texttt{SELECT}, étiquettes MPLS de chemin, mise à jour en deux
+        phases) et un simulateur fluide qui partage la même interface.
+  \item Une \textbf{évaluation appariée} sur 900 cycles de contrôle par
+        méthode et sept méthodes, avec intervalles de confiance, tests de Wilcoxon et tailles
+        d'effet, complétée par des campagnes de généralisation, de pannes,
+        d'injection de fautes et de comparaison graphe contre perceptron
+        (section~\ref{sec:evaluation}).
+\end{enumerate}
+
+\paragraph{Résultat principal.}
+HyTE se place à 8,9\,\% de la MLU optimale, contre 55,6\,\% pour ECMP et
+27,0\,\% pour la politique seule. Il applique une nouvelle configuration dans
+17\,\% des cycles seulement, contre 100\,\% pour la politique seule, et ne
+déplace jamais plus de 28\,\% du trafic, alors que l'oracle linéaire en
+déplace jusqu'à 83\,\%. Nous montrons aussi ce qui ne fonctionne pas : la
+politique seule perd beaucoup de qualité sur les topologies non vues, et le
+validateur de bout en bout sur Mininet n'a pas pu être exécuté dans notre
+environnement (section~\ref{sec:discussion}).
+
+\paragraph{Organisation.}
+La section~\ref{sec:etat} situe HyTE par rapport aux travaux existants. La
+section~\ref{sec:probleme} formalise le problème. La
+section~\ref{sec:architecture} décrit l'architecture, et la
+section~\ref{sec:methodes} chacune de ses méthodes. La
+section~\ref{sec:implementation} résume la réalisation logicielle. La
+section~\ref{sec:evaluation} présente les résultats, la
+section~\ref{sec:discussion} leurs limites, et la
+section~\ref{sec:conclusion} conclut.

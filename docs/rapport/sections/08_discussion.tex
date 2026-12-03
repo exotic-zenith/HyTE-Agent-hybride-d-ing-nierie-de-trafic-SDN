@@ -1,0 +1,66 @@
+\section{Discussion et limites}
+\label{sec:discussion}
+
+\paragraph{Ce que montre l'évaluation.}
+La combinaison fait mieux que chacune de ses parties sur le critère qui
+compte en exploitation : une MLU proche de l'optimum \emph{avec} peu de
+reconfigurations. L'oracle reste meilleur sur la MLU seule, de 3,5 points,
+mais au prix d'un churn trois fois plus élevé en moyenne et sans borne. La
+politique seule est rapide mais ni assez précise ni assez fiable : elle fait
+pire qu'ECMP dans 7\,\% des cycles. HyTE garde la vitesse de la politique,
+ajoute 16\,ms par cycle, et n'applique jamais de configuration qui n'ait été
+vérifiée. Le résultat le plus utile est sans doute celui de la
+généralisation : sur des topologies inconnues, la politique se dégrade,
+mais le vérificateur absorbe l'essentiel de cette dégradation. Un agent
+appris peut donc être déployé sur un réseau qu'il n'a pas vu, à condition
+qu'il ne décide pas seul.
+
+\paragraph{Limites de validité.}
+Nous les énonçons explicitement, car elles bornent la portée des chiffres
+ci-dessus.
+\begin{itemize}
+  \item \textbf{Pas de validation sur le banc Mininet.} L'application Ryu,
+        le script Mininet~\cite{lantz2010} et la traduction OpenFlow sont réalisés et testés
+        unitairement, mais l'environnement dont nous disposions (Windows,
+        sans WSL ni machine virtuelle Linux) n'a pas permis d'exécuter le
+        banc de bout en bout. Tous les résultats proviennent du simulateur
+        fluide. Les délais de mise à jour OpenFlow, le réordonnancement des
+        paquets et la charge du contrôleur ne sont donc pas mesurés.
+  \item \textbf{Modèle de trafic et de délai.} Les matrices sont
+        synthétiques (modèle gravitaire, variations diurnes, bruit) et le
+        délai suit un modèle M/M/1 par lien. Les traces réelles d'Abilene
+        ou de GÉANT seraient l'étape suivante.
+  \item \textbf{Topologies de petite taille.} De 11 à 30 nœuds. Le temps
+        d'estimation croît vite avec la taille (100\,ms à 30 nœuds) et
+        deviendra le facteur limitant avant la vérification.
+  \item \textbf{Réglages sur une seule graine.} La profondeur du GNN, le
+        seuil d'hystérésis et $\lambda$ ont été choisis sur une graine ; les
+        campagnes d'évaluation, elles, utilisent cinq graines. Un seul modèle
+        entraîné (\texttt{gnn-s0}) est évalué : la variance due à
+        l'entraînement n'est pas mesurée.
+  \item \textbf{Tests appariés sur des cycles corrélés.} Les tests de
+        Wilcoxon sur 900 cycles surestiment le nombre d'observations
+        indépendantes. Les conclusions principales ont été revérifiées sur
+        les 45 moyennes par exécution, mais pas toutes les comparaisons
+        secondaires.
+\end{itemize}
+
+\paragraph{Ce qui n'a pas fonctionné.}
+Trois composants prévus par la conception n'ont pas apporté le gain
+attendu. Le \emph{correcteur appris} de l'estimation (régression ridge) ne
+réduit pas l'erreur de la tomogravité ; il est désactivé. \emph{PPO} n'a
+pas amélioré la politique obtenue par descente de gradient dans le budget
+disponible ; il reste disponible en option. Enfin, le \emph{journal en
+langage naturel} (M7) est réalisé avec ses contrôles déterministes et son
+gabarit de secours, mais nous n'avons pas mesuré la valeur ajoutée d'un
+modèle de langage local par rapport au gabarit seul : nous ne pouvons pas
+affirmer qu'elle existe.
+
+\paragraph{Leçon de méthode.}
+La première exécution de la campagne d'injection de fautes annonçait
+81,6\,\% de réactions conformes. L'analyse des cycles a montré que le
+garde-fou réagissait correctement à chaque faute, mais que le compteur
+jugeait aussi les cycles intermédiaires, où la proposition était saine.
+Après correction, le taux est de 100\,\%. Ce n'est pas le garde-fou qui
+était en défaut mais l'instrument de mesure : un résultat surprenant mérite
+d'être expliqué avant d'être rapporté.
