@@ -35,3 +35,6 @@ docs/rapport/build*.txt
 .DS_Store
 Thumbs.db
 *.swp
+
+# Video scripts: kept locally, not published
+docs/videos/
