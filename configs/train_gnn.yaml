@@ -1,0 +1,70 @@
+# Entrainement de la politique sur graphe (M3, responsable T6).
+#
+#   python -m hyte.cli train --config configs/train_gnn.yaml --seed 0
+#
+# Les topologies d'entrainement et de test sont DISJOINTES (ENF-12) : aucun
+# reglage n'utilise les topologies de test, qui ne servent qu'a mesurer la
+# generalisation (ENF-10).
+
+seed: 0
+kind: gnn
+model_id: gnn-s0
+
+# ---- jeu d'entrainement ------------------------------------------------
+train_topologies:
+  - abilene              # reelle, 11 noeuds, diametre 5
+  - synth-ring12         # anneau + cordes, diametre 4
+  - synth-grid4x4        # grille, diametre 6
+  - synth-wax14-s11      # Waxman 14 noeuds
+  - synth-wax18-s12      # Waxman 18 noeuds
+  - synth-wax24-s13      # Waxman 24 noeuds
+  - synth-ring16-c5
+  - synth-grid3x6
+
+# ---- jeu de test (jamais vu a l'entrainement) --------------------------
+test_topologies:
+  - synth-wax20
+  - synth-wax30
+  - synth-grid5x5        # diametre 8 : cas le plus dur pour un GNN peu profond
+
+# ---- environnement -----------------------------------------------------
+episode_length: 12
+series_per_topology: 8
+target_loads: [0.3, 0.5, 0.7, 0.9]
+k_paths: 4
+fail_prob: 0.1
+alpha_churn: 0.5
+
+# ---- modele ------------------------------------------------------------
+# `layers` : une couche de passage de messages propage l'information d'un
+# saut, donc une politique trop peu profonde ne voit pas les chemins qui ne
+# divergent qu'au-dela de son horizon. Mais empiler les couches finit par
+# nuire (sur-lissage). Mesure faite sur le banc a 8 topologies, une graine
+# par configuration (`scripts/tune_depth.py`) :
+#
+#   L = 4 : 26,4 % vues | 45,2 % non vues | grille 5x5 (diametre 8) : 64 %
+#   L = 6 : 24,1 % vues | 40,2 % non vues | grille 5x5 : 50 %
+#   L = 8 : 27,6 % vues | 43,2 % non vues | grille 5x5 : 63 %
+#
+# L = 6 est donc retenu. L'ecart entre configurations reste du meme ordre que
+# la variabilite entre graines : a confirmer avec 5 graines avant d'en faire
+# un resultat du rapport.
+hidden: 64
+layers: 6
+
+# ---- etape 1 : pre-entrainement differentiable -------------------------
+# La chaine poids -> softmin -> charges -> MLU est differentiable : on
+# descend directement le gradient de la MLU lissee, sans PL dans la boucle.
+pretrain: true
+pretrain_epochs: 80
+pretrain_lr: 0.001
+pretrain_batch: 16
+
+# ---- etape 2 : affinage PPO --------------------------------------------
+# PPO affine sur l'objectif complet : churn et penalite d'invalidite, qui ne
+# sont pas differentiables. Mettre 0 pour s'arreter au pre-entrainement.
+ppo_steps: 20000
+ppo_steps_per_update: 512
+ppo_batch: 128
+ppo_epochs: 6
+ppo_lr: 0.0001

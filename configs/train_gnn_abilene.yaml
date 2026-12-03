@@ -1,0 +1,28 @@
+# GNN entraine sur Abilene SEULE, avec le meme budget que le perceptron
+# (configs/train_mlp.yaml). C'est la reference equitable de l'ablation
+# "graphe contre perceptron" : meme topologie, memes donnees, memes epoques.
+#
+#   python -m hyte.cli train --config configs/train_gnn_abilene.yaml
+
+seed: 0
+kind: gnn
+model_id: gnn-abilene
+
+train_topologies: [abilene]
+test_topologies: [synth-wax20, synth-grid5x5]
+
+episode_length: 12
+series_per_topology: 8
+target_loads: [0.3, 0.5, 0.7, 0.9]
+k_paths: 4
+fail_prob: 0.1
+
+hidden: 64
+layers: 6
+
+pretrain: true
+pretrain_epochs: 80
+pretrain_lr: 0.001
+pretrain_batch: 16
+
+ppo_steps: 0

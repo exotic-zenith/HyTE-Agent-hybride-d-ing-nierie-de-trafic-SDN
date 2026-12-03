@@ -1,0 +1,74 @@
+\section{Contexte et travaux connexes}
+\label{sec:etat}
+
+\paragraph{Routage classique.}
+Les protocoles à état de liens comme OSPF~\cite{rfc2328} acheminent chaque
+flux sur le plus court chemin (SPF) selon des poids statiques. ECMP~\cite{rfc2992}
+répartit le trafic à parts égales entre les plus courts chemins de même coût.
+Ces deux mécanismes ignorent la charge : un lien commun à plusieurs plus
+courts chemins sature pendant que des chemins à peine plus longs restent
+vides. Fortz et Thorup~\cite{fortz2000} ont montré qu'un bon réglage des poids
+OSPF rapproche SPF de l'optimum, mais ce réglage est NP-difficile et se fait
+hors ligne pour une matrice de trafic donnée.
+
+\paragraph{Optimisation centralisée.}
+Avec un contrôleur SDN, le routage multi-flot peut être recalculé
+périodiquement. SWAN~\cite{swan2013} et B4~\cite{jain2013} résolvent un PL à
+chaque période et l'installent par des mises à jour cohérentes. Les solveurs
+modernes comme HiGHS~\cite{highs2018} traitent en quelques dizaines de
+millisecondes les instances de la taille de nos topologies. L'écueil est
+ailleurs : la solution optimale n'est pas unique et change brutalement avec la
+matrice de trafic, ce qui déplace inutilement des flux. SMORE~\cite{kumar2018}
+limite ce problème en fixant un ensemble de chemins et en n'optimisant que les
+proportions, approche que nous reprenons.
+
+\paragraph{Apprentissage pour le routage.}
+Valadarsky et al.~\cite{valadarsky2017} ont été parmi les premiers à apprendre
+une politique de routage par RL ; Stampa et al.~\cite{stampa2017} et Xu et
+al.~\cite{xu2018} ont appliqué le RL profond au routage SDN. Ces politiques
+utilisent un perceptron dont l'entrée a une taille fixe : elles ne
+s'appliquent qu'à la topologie d'entraînement. Les réseaux de neurones sur
+graphe (GNN)~\cite{kipf2017,gilmer2017} lèvent cette contrainte, car leurs
+paramètres sont partagés entre nœuds et liens. RouteNet~\cite{rusek2020} les
+utilise pour prédire le délai d'un routage, et Teal~\cite{teal2023} combine un
+GNN et un algorithme d'optimisation pour accélérer la TE sur de grands WAN.
+
+\paragraph{RL sûr et garde-fous.}
+Le \emph{shielding}~\cite{alshiekh2018} place entre l'agent et
+l'environnement un composant qui remplace les actions dangereuses par des
+actions sûres. Les boucles autonomiques MAPE-K~\cite{kephart2003} donnent un
+cadre pour organiser la surveillance, l'analyse, la planification et
+l'exécution. Dans le domaine réseau, les mises à jour cohérentes de Reitblatt
+et al.~\cite{reitblatt2012} garantissent qu'aucun paquet ne voit un mélange
+d'ancienne et de nouvelle configuration.
+
+\paragraph{Positionnement.}
+Le tableau~\ref{tab:positionnement} résume les propriétés que nous visons.
+HyTE n'est pas le premier à combiner apprentissage et optimisation : Teal le
+fait pour la vitesse de calcul. Notre angle est différent : le PL ne sert pas à
+accélérer, il sert à \emph{garantir} la validité d'une proposition apprise en
+restant proche d'elle, et un garde-fou explicite décide de la stabilité. À
+notre connaissance, peu de travaux mesurent ensemble la qualité, la stabilité
+et le coût de cette vérification sur un protocole apparié.
+
+\begin{table}[H]
+\centering
+\caption{Propriétés des principales familles d'approches.
+\checkmark{} : oui ; $\sim$ : partiellement ; -- : non.}
+\label{tab:positionnement}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Approche & \makecell{Tient\\compte\\de la charge} & \makecell{Validité\\garantie} &
+\makecell{Stabilité\\explicite} & \makecell{Décision\\rapide} &
+\makecell{Toute\\topologie} & \makecell{Repli\\sûr} \\
+\midrule
+SPF / ECMP~\cite{rfc2328,rfc2992}      & --         & \checkmark & \checkmark & \checkmark & \checkmark & -- \\
+Poids OSPF optimisés~\cite{fortz2000}  & $\sim$     & \checkmark & --         & --         & \checkmark & -- \\
+PL centralisé~\cite{swan2013,jain2013} & \checkmark & \checkmark & --         & $\sim$     & \checkmark & -- \\
+RL perceptron~\cite{valadarsky2017,xu2018} & \checkmark & --     & $\sim$     & \checkmark & --         & -- \\
+GNN + optimisation~\cite{teal2023}     & \checkmark & $\sim$     & --         & \checkmark & \checkmark & -- \\
+\textbf{HyTE (ce travail)}             & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0.0",
+  "proposal_id": "ecmp-c1",
+  "status": "ACCEPTED",
+  "violations": [],
+  "mlu_proposed": 0.660411563941668,
+  "mlu_final": 0.660411563941668,
+  "l1_distance": 0.0,
+  "lp_solve_ms": 7.056800001009833,
+  "overload": false
+}

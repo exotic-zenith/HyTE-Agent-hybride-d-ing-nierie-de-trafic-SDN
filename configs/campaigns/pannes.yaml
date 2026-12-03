@@ -1,0 +1,34 @@
+# Campagne de resilience : une panne de lien au cycle 8, puis mesure du temps
+# de retablissement (indicateur impose par la fiche).
+#
+#   python -m hyte.cli eval --campaign configs/campaigns/pannes.yaml
+
+name: pannes
+topologies: [abilene, synth-grid4x4]
+seeds: [0, 1, 2, 3, 4]
+target_loads: [0.7]
+cycles: 20
+period_s: 5.0
+fail_at_cycle: 8
+model_dir: data/models
+model_id: gnn-s0
+output_dir: results
+
+arms:
+  - name: A1 classique (ECMP)
+    mode: ecmp
+    policy: ecmp
+    verifier: false
+    shield: false
+
+  - name: A3 IA seule
+    mode: ia_seule
+    policy: gnn
+    verifier: false
+    shield: false
+
+  - name: A4 hybride complet
+    mode: hybride
+    policy: gnn
+    verifier: true
+    shield: true

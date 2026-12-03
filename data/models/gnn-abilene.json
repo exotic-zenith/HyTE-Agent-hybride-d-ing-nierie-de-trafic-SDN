@@ -1,0 +1,22 @@
+{
+  "model_id": "gnn-abilene",
+  "kind": "gnn",
+  "seed": 0,
+  "hidden": 64,
+  "layers": 6,
+  "train_topologies": [
+    "abilene"
+  ],
+  "sha256": "27cbff57351359ecb41e00514f63b020fbe2c61c5ea672256e4f3a78e9510b3f",
+  "created_at": "2026-12-03T00:45:55",
+  "n_parameters": 129993,
+  "metrics": {
+    "gap": 17.770032500344715,
+    "churn": 0.08081103173554756,
+    "mlu": 0.5228478560297671,
+    "n": 96.0,
+    "gap_unseen": 64.60440382946553
+  },
+  "n_nodes": null,
+  "n_links": null
+}

@@ -1,0 +1,36 @@
+# Conteneur du controleur SDN (M6, plan de controle).
+#
+# Ryu 4.34 ne fonctionne qu'avec Python 3.9 au plus : sa dependance eventlet
+# utilise des APIs retirees de Python 3.10. D'ou cette image distincte.
+
+FROM python:3.9-slim
+
+LABEL org.opencontainers.image.title="HyTE controller" \
+      org.opencontainers.image.description="Application Ryu du plan de controle HyTE"
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+WORKDIR /app
+
+# eventlet est epingle : les versions recentes cassent Ryu 4.34
+RUN pip install --no-cache-dir \
+        ryu==4.34 \
+        eventlet==0.30.2 \
+        dnspython==1.16.0 \
+        "setuptools<58"
+
+COPY hyte/m6_execution/controller/ ./controller/
+
+RUN useradd --create-home --uid 1000 hyte \
+ && mkdir -p /data && chown -R hyte:hyte /app /data
+USER hyte
+
+EXPOSE 6653 8080
+VOLUME ["/data"]
+ENV HYTE_STATE_FILE=/data/last_config.json
+
+CMD ["ryu-manager", "--observe-links", \
+     "--ofp-tcp-listen-port", "6653", \
+     "--wsapi-port", "8080", "--wsapi-host", "0.0.0.0", \
+     "controller/hyte_controller.py"]

@@ -1,0 +1,57 @@
+\section{Réalisation}
+\label{sec:implementation}
+
+\paragraph{Logiciel.}
+HyTE compte environ 9\,000 lignes de Python~3.11+, organisées en un paquet par
+module (M1 à M9) autour d'un module de contrats partagé. Les dépendances
+principales sont PyTorch (le GNN est écrit à la main, par \texttt{index\_add}
+et lots en blocs diagonaux, sans bibliothèque de graphes), SciPy et HiGHS
+pour les PL, NetworkX pour les chemins, pandas et Matplotlib pour
+l'évaluation. Le contrôleur Ryu~4.34 tourne sous Python~3.9 dans un
+environnement séparé, car Ryu n'est plus maintenu pour les versions
+récentes ; il communique avec l'agent par l'API REST décrite
+section~\ref{sec:architecture}. Une interface en ligne de commande unique
+(\texttt{python -m hyte.cli}) expose les commandes \texttt{topo},
+\texttt{train}, \texttt{run}, \texttt{eval} et \texttt{figures}. Le code, les
+configurations et un guide de déploiement pas à pas sont publiés dans le
+dépôt du projet.
+
+\paragraph{Tests.}
+Une suite de 80 tests automatiques (880 lignes) couvre les contrats, les
+deux PL (dont un recoupement de l'optimum par un second solveur), chaque
+règle du garde-fou, l'injection de fautes, le décodage softmin, la
+traduction OpenFlow et la cohérence entre le script Mininet et
+l'application Ryu (numérotation des commutateurs, adresses des hôtes, port
+d'accès, étiquettes MPLS). Ce dernier test lit le code du contrôleur par
+analyse syntaxique, sans importer Ryu ; il a révélé un décalage d'une unité
+entre les sous-réseaux annoncés par Mininet et ceux routés par le
+contrôleur, qui aurait perdu silencieusement tout le trafic sur le banc réel.
+
+\paragraph{Reproductibilité.}
+Toutes les expériences sont décrites par des fichiers YAML (topologies,
+graines, charges, bras) et se relancent par un script unique. Les graines
+fixent la génération des topologies synthétiques, des matrices et
+l'initialisation des modèles ; chaque modèle est enregistré avec son
+empreinte SHA-256, ses topologies d'entraînement et ses métriques. Une
+image Docker fournit l'environnement complet.
+
+\paragraph{Écarts par rapport à la conception.}
+La réalisation s'écarte du dossier de conception (livrable~1) sur cinq
+points, chacun justifié par une mesure ou une contrainte.
+\begin{itemize}
+  \item La profondeur du GNN est passée de 4 à 6 couches : à 4 couches, la
+        politique distinguait mal les chemins des topologies de grand
+        diamètre (tableau~\ref{tab:profondeur}).
+  \item PyTorch Geometric et Stable-Baselines3, prévus initialement, ont été
+        remplacés par une implémentation directe des couches GINE et de
+        PPO : les lots de graphes de tailles différentes et l'action par
+        lien s'intégraient mal à ces bibliothèques.
+  \item L'entraînement principal est la descente de gradient directe ; PPO,
+        prévu comme méthode principale, est relégué au rang d'option
+        (section~\ref{sec:entrainement}).
+  \item Le correcteur appris de l'estimation est désactivé, faute de gain.
+  \item Une ablation prévue, la politique sans vérificateur mais avec
+        garde-fou, a été retirée : sans rapport de vérification, les règles
+        R1 et R8 n'ont plus d'objet et le bras se confondait avec \og IA
+        seule \fg.
+\end{itemize}

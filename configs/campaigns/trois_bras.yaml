@@ -1,0 +1,72 @@
+# Ablation a trois bras, exigee par la fiche : IA seule, classique seule,
+# hybride. Les bras A5 a A8 isolent ensuite la contribution de chaque module.
+#
+#   python -m hyte.cli eval --campaign configs/campaigns/trois_bras.yaml
+#
+# Tous les bras voient EXACTEMENT les memes matrices de trafic et les memes
+# pannes : les comparaisons sont appariees, donc bien plus puissantes qu'une
+# comparaison de moyennes independantes.
+
+name: trois_bras
+topologies: [abilene, synth-ring12, synth-grid4x4]
+seeds: [0, 1, 2, 3, 4]          # au moins 5 graines (exigence de la fiche)
+target_loads: [0.5, 0.7, 0.9]
+cycles: 20
+period_s: 5.0
+k_paths: 4
+model_dir: data/models
+model_id: gnn-s0
+output_dir: results
+
+arms:
+  # ---- les trois bras obligatoires ------------------------------------
+  - name: A1 classique (ECMP)
+    mode: ecmp
+    policy: ecmp
+    verifier: false
+    shield: false
+
+  - name: A3 IA seule
+    mode: ia_seule
+    policy: gnn
+    verifier: false
+    shield: false
+
+  - name: A4 hybride complet
+    mode: hybride
+    policy: gnn
+    verifier: true
+    shield: true
+
+  # ---- references ------------------------------------------------------
+  - name: A2 plus court chemin
+    mode: spf
+    policy: spf
+    verifier: false
+    shield: false
+
+  - name: A9 oracle PL
+    mode: oracle
+    policy: oracle
+    verifier: false
+    shield: false
+
+  # ---- ablations par module -------------------------------------------
+  - name: A5 hybride sans garde-fou
+    mode: hybride
+    policy: gnn
+    verifier: true
+    shield: false
+
+  # Pas de bras "A6 hybride sans verificateur" : retirer le verificateur d'un
+  # agent hybride donne exactement le mode `ia_seule`, donc le bras A3. La
+  # premiere version de cette campagne le declarait quand meme, et les deux
+  # bras produisaient des lignes identiques a l'octet pres (900 sur 900).
+  # L'apport du verificateur se lit donc directement dans l'ecart A3 -> A4.
+
+  - name: A8 hybride a matrice reelle
+    mode: hybride
+    policy: gnn
+    verifier: true
+    shield: true
+    true_matrix: true

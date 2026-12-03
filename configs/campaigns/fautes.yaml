@@ -1,0 +1,57 @@
+# Campagne d'injection de fautes (EF-23) : chaque bras recoit un type de
+# proposition corrompue et on verifie que le garde-fou reagit comme prevu.
+#
+#   python -m hyte.cli eval --campaign configs/campaigns/fautes.yaml
+#
+# Critere d'acceptation : 100 % des fautes injectees produisent la reaction
+# attendue (HOLD, FALLBACK, ou projection par le verificateur).
+
+name: fautes
+topologies: [abilene]
+seeds: [0, 1, 2]
+target_loads: [0.7]
+cycles: 15
+period_s: 5.0
+model_dir: data/models
+model_id: gnn-s0
+output_dir: results
+
+arms:
+  - name: reference sans faute
+    mode: hybride
+    policy: gnn
+
+  - name: faute NaN
+    mode: hybride
+    policy: gnn
+    fault: inject_nan
+
+  - name: faute proportions
+    mode: hybride
+    policy: gnn
+    fault: corrupt_ratios
+
+  - name: faute lien inexistant
+    mode: hybride
+    policy: gnn
+    fault: broken_path
+
+  - name: faute boucle
+    mode: hybride
+    policy: gnn
+    fault: loop_path
+
+  - name: faute surcharge
+    mode: hybride
+    policy: gnn
+    fault: overload
+
+  - name: faute trop de seaux
+    mode: hybride
+    policy: gnn
+    fault: too_many_buckets
+
+  - name: faute couples manquants
+    mode: hybride
+    policy: gnn
+    fault: drop_pairs

@@ -1,0 +1,4 @@
+-r requirements.txt
+
+pytest==9.2.0
+pulp==2.9.0              # second solveur, controle croise de l'optimum (EF-09)

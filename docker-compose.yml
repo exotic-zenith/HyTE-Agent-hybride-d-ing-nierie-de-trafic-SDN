@@ -1,0 +1,58 @@
+# Banc HyTE complet.
+#
+#   docker compose up controller          # plan de controle seul
+#   docker compose run --rm agent demo    # demonstration de bout en bout
+#   docker compose --profile llm up -d    # avec le modele de langage local
+#
+# Mininet n'est PAS conteneurise : il a besoin du noyau de l'hote (espaces de
+# noms reseau, Open vSwitch) et tourne en root directement sur la machine :
+#
+#   sudo python -m hyte.m1_testbed.mininet_topo --topology abilene
+
+services:
+  controller:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.controller
+    # reseau hote : les commutateurs Open vSwitch de la machine doivent
+    # joindre le canal OpenFlow sur 127.0.0.1:6653
+    network_mode: host
+    environment:
+      HYTE_API_TOKEN: ${HYTE_API_TOKEN:-}
+      HYTE_LINK_MBPS: ${HYTE_LINK_MBPS:-100}
+      HYTE_TOPOLOGY_ID: ${HYTE_TOPOLOGY_ID:-mininet}
+      HYTE_STATE_FILE: /data/last_config.json
+    volumes:
+      - ./data:/data
+    restart: unless-stopped
+
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    network_mode: host
+    depends_on:
+      - controller
+    environment:
+      HYTE_API_TOKEN: ${HYTE_API_TOKEN:-}
+      OMP_NUM_THREADS: 2
+    volumes:
+      - ./data:/data
+      - ./results:/app/results
+      - ./configs:/app/configs:ro
+    # par defaut : demonstration. Pour piloter le vrai reseau :
+    #   docker compose run --rm agent run --backend ryu --mode hybride
+    command: ["demo"]
+
+  llm:
+    image: ollama/ollama:latest
+    profiles: ["llm"]
+    network_mode: host
+    volumes:
+      - ollama:/root/.ollama
+    # le modele est telecharge au premier usage :
+    #   docker compose exec llm ollama pull llama3.2:3b
+    restart: unless-stopped
+
+volumes:
+  ollama:

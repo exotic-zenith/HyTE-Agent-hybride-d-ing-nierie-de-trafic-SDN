@@ -1,0 +1,272 @@
+"""M1 - Banc d'essai Mininet.
+
+Responsable : T2, avec T7.
+
+**Ce fichier ne tourne que sous Linux avec Mininet** (il doit etre lance en
+root). Il construit le reseau emule a partir d'une topologie HyTE, rejoue une
+matrice de trafic avec iperf3 et mesure delai et pertes.
+
+    sudo python -m hyte.m1_testbed.mininet_topo --topology abilene \\
+        --controller 127.0.0.1:6653 --scale 0.01 --duration 60
+
+Mise a l'echelle : Mininet ne tient pas le gigabit sur un seul hote. Les
+capacites sont divisees par `1/scale` (0,01 par defaut : un lien de 1 Gbit/s
+devient 10 Mbit/s). Les comparaisons restent valides puisque la matrice de
+trafic est mise a l'echelle de la meme facon.
+
+Les adresses sont statiques (10.0.i.1/24 pour l'hote de si) et les tables ARP
+sont pre-remplies : aucune inondation ARP ne vient fausser les mesures.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from typing import Dict, List, Optional, Tuple
+
+# Les imports Mininet sont tardifs : ce module doit rester importable sous
+# Windows pour les tests unitaires de construction de commandes.
+try:
+    from mininet.cli import CLI
+    from mininet.link import TCLink
+    from mininet.log import info, setLogLevel
+    from mininet.net import Mininet
+    from mininet.node import OVSSwitch, RemoteController
+    MININET_AVAILABLE = True
+except ImportError:                              # pragma: no cover
+    MININET_AVAILABLE = False
+    Mininet = object                             # type: ignore[assignment,misc]
+
+from ..contracts import ODPair, Topology
+from .topology import builtin, load_any, scale_capacities
+
+
+def host_ip(index: int) -> str:
+    return f"10.0.{index}.1"
+
+
+def host_mac(index: int) -> str:
+    return f"00:00:00:00:{index // 256:02x}:{index % 256:02x}"
+
+
+def dpid_of(index: int) -> str:
+    return f"{index + 1:016x}"
+
+
+# =====================================================================
+#  Construction du reseau
+# =====================================================================
+
+
+def build_network(topo: Topology, controller: str = "127.0.0.1:6653",
+                  scale: float = 0.01, max_queue: int = 100):
+    """Construit le reseau Mininet correspondant a la topologie."""
+    if not MININET_AVAILABLE:                    # pragma: no cover
+        raise RuntimeError(
+            "Mininet n'est pas disponible : ce module ne tourne que sur Linux, "
+            "en root, avec Mininet installe.")
+
+    host, port = controller.split(":")
+    net = Mininet(controller=None, switch=OVSSwitch, link=TCLink,
+                  autoSetMacs=False, build=False)
+    net.addController("c0", controller=RemoteController, ip=host, port=int(port))
+
+    nodes = list(topo.nodes)
+    switches, hosts = {}, {}
+    for i, name in enumerate(nodes):
+        sw = net.addSwitch(f"s{i + 1}", dpid=dpid_of(i),
+                           protocols="OpenFlow13", failMode="secure")
+        h = net.addHost(f"h{i + 1}", ip=f"{host_ip(i)}/24", mac=host_mac(i))
+        net.addLink(h, sw)                       # port 1 du commutateur
+        switches[name] = sw
+        hosts[name] = h
+
+    seen = set()
+    for l in topo.links:
+        key = frozenset((l.src, l.dst))
+        if key in seen:
+            continue
+        seen.add(key)
+        net.addLink(switches[l.src], switches[l.dst],
+                    bw=max(l.capacity_mbps * scale, 0.1),
+                    delay=f"{l.delay_ms}ms", max_queue_size=max_queue,
+                    use_htb=True)
+    net.build()
+    return net, hosts, nodes
+
+
+def set_static_arp(net, hosts: Dict[str, object], nodes: List[str]) -> None:
+    """Pre-remplit les tables ARP : pas d'inondation pendant les mesures."""
+    for name, h in hosts.items():
+        for j, other in enumerate(nodes):
+            if other == name:
+                continue
+            h.cmd(f"arp -s {host_ip(j)} {host_mac(j)}")   # type: ignore[attr-defined]
+
+
+# =====================================================================
+#  Rejeu d'une matrice de trafic
+# =====================================================================
+
+
+def start_iperf_servers(hosts: Dict[str, object]) -> None:
+    for h in hosts.values():
+        h.cmd("iperf3 -s -D > /dev/null 2>&1")            # type: ignore[attr-defined]
+    time.sleep(1.0)
+
+
+def replay_matrix(hosts: Dict[str, object], nodes: List[str],
+                  demands: Dict[ODPair, float], scale: float,
+                  duration_s: int = 30, out_dir: str = "results/mininet",
+                  tcp_flows: int = 4) -> None:
+    """Rejoue une matrice : un flux UDP par couple OD, plus quelques flux TCP.
+
+    Les flux UDP portent la matrice elle-meme (debit impose). Les flux TCP
+    longs servent a mesurer les retransmissions, donc le reordonnancement
+    (ENF-07).
+    """
+    os.makedirs(out_dir, exist_ok=True)
+    index = {n: i for i, n in enumerate(nodes)}
+
+    started = 0
+    for (s, t), d in sorted(demands.items(), key=lambda kv: -kv[1]):
+        if d <= 0 or s == t or s not in hosts or t not in hosts:
+            continue
+        rate = max(d * scale, 0.01)
+        log = os.path.join(out_dir, f"udp_{s}_{t}.json")
+        hosts[s].cmd(                                     # type: ignore[attr-defined]
+            f"iperf3 -c {host_ip(index[t])} -u -b {rate}M -t {duration_s} "
+            f"-J --logfile {log} > /dev/null 2>&1 &")
+        started += 1
+
+    for k in range(tcp_flows):
+        s = nodes[k % len(nodes)]
+        t = nodes[(k + len(nodes) // 2) % len(nodes)]
+        if s == t:
+            continue
+        log = os.path.join(out_dir, f"tcp_{s}_{t}.json")
+        hosts[s].cmd(                                     # type: ignore[attr-defined]
+            f"iperf3 -c {host_ip(index[t])} -t {duration_s} "
+            f"-J --logfile {log} > /dev/null 2>&1 &")
+
+    info(f"*** {started} flux UDP et {tcp_flows} flux TCP lances\n")
+
+
+def measure_rtt(hosts: Dict[str, object], nodes: List[str],
+                pairs: int = 10, count: int = 20,
+                interval: float = 0.1) -> List[float]:
+    """Mesure le RTT entre quelques couples : delai moyen et 95e centile."""
+    index = {n: i for i, n in enumerate(nodes)}
+    rtts: List[float] = []
+    for k in range(min(pairs, len(nodes))):
+        s = nodes[k]
+        t = nodes[(k + len(nodes) // 3) % len(nodes)]
+        if s == t:
+            continue
+        out = hosts[s].cmd(                               # type: ignore[attr-defined]
+            f"ping -c {count} -i {interval} -q {host_ip(index[t])}")
+        for line in out.splitlines():
+            if "rtt min/avg/max" in line or "round-trip" in line:
+                try:
+                    rtts.append(float(line.split("=")[1].split("/")[1]))
+                except (IndexError, ValueError):
+                    pass
+    return rtts
+
+
+def collect_iperf(out_dir: str) -> Dict[str, float]:
+    """Agrege les rapports iperf3 : debit, pertes, retransmissions."""
+    total_mbps = lost = sent = retrans = 0.0
+    n_udp = n_tcp = 0
+    for name in os.listdir(out_dir) if os.path.isdir(out_dir) else []:
+        if not name.endswith(".json"):
+            continue
+        try:
+            with open(os.path.join(out_dir, name), encoding="utf-8") as f:
+                data = json.load(f)
+            end = data.get("end", {})
+            if name.startswith("udp_"):
+                s = end.get("sum", {})
+                total_mbps += s.get("bits_per_second", 0.0) / 1e6
+                lost += s.get("lost_packets", 0)
+                sent += s.get("packets", 0)
+                n_udp += 1
+            else:
+                s = end.get("sum_sent", {})
+                total_mbps += s.get("bits_per_second", 0.0) / 1e6
+                retrans += s.get("retransmits", 0) or 0
+                n_tcp += 1
+        except (OSError, ValueError, KeyError):
+            continue
+    return {"throughput_mbps": total_mbps,
+            "loss_pct": 100.0 * lost / sent if sent else 0.0,
+            "tcp_retransmits": retrans, "n_udp": n_udp, "n_tcp": n_tcp}
+
+
+# =====================================================================
+#  Point d'entree
+# =====================================================================
+
+
+def main(argv: Optional[List[str]] = None) -> int:    # pragma: no cover
+    p = argparse.ArgumentParser(description="Banc d'essai Mininet pour HyTE")
+    p.add_argument("--topology", default="abilene",
+                   help="nom embarque ou chemin d'un fichier")
+    p.add_argument("--controller", default="127.0.0.1:6653")
+    p.add_argument("--scale", type=float, default=0.01,
+                   help="facteur de mise a l'echelle des capacites")
+    p.add_argument("--duration", type=int, default=60)
+    p.add_argument("--load", type=float, default=0.7)
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--out", default="results/mininet")
+    p.add_argument("--cli", action="store_true",
+                   help="ouvre la console Mininet a la fin")
+    args = p.parse_args(argv)
+
+    setLogLevel("info")
+    from .traffic import gravity
+
+    try:
+        topo = builtin(args.topology)
+    except KeyError:
+        topo = load_any(args.topology)
+    tm = gravity(topo, seed=args.seed, target_load=args.load)
+
+    net, hosts, nodes = build_network(topo, args.controller, args.scale)
+    try:
+        info("*** attente de la decouverte de topologie par le controleur\n")
+        time.sleep(8)
+        set_static_arp(net, hosts, nodes)
+        start_iperf_servers(hosts)
+
+        info("*** rejeu de la matrice de trafic\n")
+        replay_matrix(hosts, nodes, dict(tm.demands), args.scale,
+                      args.duration, args.out)
+        time.sleep(args.duration + 2)
+
+        info("*** mesure des RTT\n")
+        rtts = measure_rtt(hosts, nodes)
+        results = collect_iperf(args.out)
+        if rtts:
+            rtts.sort()
+            results["rtt_mean_ms"] = sum(rtts) / len(rtts)
+            results["rtt_p95_ms"] = rtts[int(0.95 * (len(rtts) - 1))]
+
+        os.makedirs(args.out, exist_ok=True)
+        with open(os.path.join(args.out, "summary.json"), "w",
+                  encoding="utf-8") as f:
+            json.dump(results, f, indent=2)
+        info(f"*** resultats : {json.dumps(results, indent=2)}\n")
+
+        if args.cli:
+            CLI(net)
+    finally:
+        net.stop()
+    return 0
+
+
+if __name__ == "__main__":                        # pragma: no cover
+    sys.exit(main())
