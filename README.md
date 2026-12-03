@@ -18,7 +18,6 @@ en reconfigurant le réseau 6 fois moins souvent que l'agent seul.
 |---|---|
 | Rapport (article scientifique) | [`docs/rapport/rapport_HyTE.pdf`](docs/rapport/rapport_HyTE.pdf) |
 | Conception (livrable 1) | [`docs/conception/HyTE_Livrable1_Analyse_Conception.pdf`](docs/conception/HyTE_Livrable1_Analyse_Conception.pdf) |
-| Scripts des vidéos | [`docs/videos/`](docs/videos/) |
 | Ce guide de déploiement | `README.md` |
 
 ---
