@@ -632,7 +632,11 @@ def test_wilcoxon_detects_a_real_difference():
     better = base - 2.0
     r = wilcoxon(better, base, "hybride", "ecmp")
     assert r.significant and r.mean_a < r.mean_b
-    assert "hybride" in r.verdict()
+    # le verdict nomme les deux bras compares, le meilleur en premier
+    assert r.verdict().startswith("hybride (")
+    assert "meilleur que ecmp (" in r.verdict()
+    # meme verdict quand le meilleur bras est passe en second
+    assert wilcoxon(base, better, "ecmp", "hybride").verdict().startswith("hybride (")
 
 
 def test_wilcoxon_on_identical_samples():

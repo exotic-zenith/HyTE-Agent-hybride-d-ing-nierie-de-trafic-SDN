@@ -106,14 +106,21 @@ class ComparisonResult:
         return self.p_value < 0.05
 
     def verdict(self) -> str:
+        p = ("p < 0.0001" if self.p_value < 1e-4
+             else f"p = {self.p_value:.4f}")
         if not self.significant:
-            return f"{self.name_a} et {self.name_b} : pas de difference significative"
-        better = self.name_a if self.mean_a < self.mean_b else self.name_b
+            return (f"{self.name_a} ({self.mean_a:.2f}) et {self.name_b} "
+                    f"({self.mean_b:.2f}) : pas de difference significative "
+                    f"({p})")
+        if self.mean_a < self.mean_b:
+            better, worse = (self.name_a, self.mean_a), (self.name_b, self.mean_b)
+        else:
+            better, worse = (self.name_b, self.mean_b), (self.name_a, self.mean_a)
         mag = abs(self.effect_size)
         size = ("negligeable" if mag < 0.147 else "faible" if mag < 0.33
                 else "moyenne" if mag < 0.474 else "grande")
-        return (f"{better} est meilleur (p = {self.p_value:.4f}, "
-                f"taille d'effet {size})")
+        return (f"{better[0]} ({better[1]:.2f}) meilleur que {worse[0]} "
+                f"({worse[1]:.2f}) : {p}, taille d'effet {size}")
 
 
 def wilcoxon(a: Sequence[float], b: Sequence[float],

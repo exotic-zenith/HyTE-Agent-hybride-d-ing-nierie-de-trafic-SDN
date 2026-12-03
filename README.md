@@ -548,12 +548,18 @@ soit 900 cycles par méthode (45 exécutions appariées), intervalles de confian
 | ECMP (classique) | 55,6 % | [53,9 ; 57,3] | — | 20,0 |
 | IA seule | 27,0 % | [25,7 ; 28,4] | 93,2 % | 20,0 |
 | **HyTE (hybride)** | **8,9 %** | **[8,5 ; 9,4]** | **100 %** | **3,4** |
+| HyTE sans garde-fou (ablation) | 7,0 % | [6,6 ; 7,4] | 100 % | 15,4 |
 | Oracle PL (borne) | 5,4 % | [5,2 ; 5,7] | 100 % | 20,0 |
 
 - HyTE est **6 fois plus proche de l'optimum qu'ECMP** et **3 fois plus que
   l'agent RL seul** (test de Wilcoxon apparié, p < 10⁻⁴).
 - L'oracle PL est meilleur sur la MLU mais déplace jusqu'à **83 %** du trafic
   d'un cycle à l'autre ; HyTE ne dépasse pas 28,2 %.
+- **Le garde-fou a un prix, assumé.** Sans lui, l'écart descend à 7,0 %, mais
+  le réseau est reconfiguré 4,5 fois plus souvent (15,4 fois par exécution au
+  lieu de 3,4) et le churn maximal passe de 28 à 40 %. Le garde-fou échange
+  donc 1,9 point d'écart contre la stabilité ; le compromis se règle par le
+  seuil d'hystérésis (voir le rapport, section « Le prix de la stabilité »).
 - Le surcoût de la vérification et du garde-fou est de **16 ms par cycle**,
   pour une période de contrôle de 5 s.
 
