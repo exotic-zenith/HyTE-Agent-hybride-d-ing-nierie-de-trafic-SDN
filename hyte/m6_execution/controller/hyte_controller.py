@@ -100,7 +100,7 @@ class HyTEController(app_manager.RyuApp):
         self.next_label = FIRST_LABEL
         self.config = None                  # configuration active
         self.config_version = 0
-        self.events = []                    # file d'evenements pour le client
+        self.event_log = []                 # evenements pour le client (pas self.events : file interne de Ryu)
         self.flap_history = {}              # (dpid, dpid) -> [horodatages]
         self.default_capacity = float(os.environ.get("HYTE_LINK_MBPS", "100"))
 
@@ -508,8 +508,8 @@ class HyTEController(app_manager.RyuApp):
         return True
 
     def _emit(self, kind, **detail):
-        self.events.append({"type": kind, "timestamp": time.time(), **detail})
-        self.events = self.events[-500:]
+        self.event_log.append({"type": kind, "timestamp": time.time(), **detail})
+        self.event_log = self.event_log[-500:]
 
     def _save_state(self):
         try:
@@ -649,7 +649,7 @@ class HyTERestApi(ControllerBase):
             since = float(req.GET.get("since", "0"))
         except ValueError:
             since = 0.0
-        return self._json({"events": [e for e in self.app.events
+        return self._json({"events": [e for e in self.app.event_log
                                       if e["timestamp"] > since]})
 
     @route("hyte", API_PREFIX + "/health", methods=["GET"])

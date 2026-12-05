@@ -84,3 +84,56 @@ def test_dpids_are_one_based_and_unique():
     dpids = [int(dpid_of(i), 16) for i in range(200)]
     assert dpids[0] == 1
     assert len(set(dpids)) == len(dpids)
+
+
+# Attributs que RyuApp.__init__ cree et dont sa boucle d'evenements depend.
+# Les reaffecter dans le controleur casse Ryu sans erreur visible au
+# chargement : `self.events = []` remplacait la file des evenements OpenFlow,
+# la boucle mourait au demarrage et aucun commutateur n'etait jamais traite.
+RYU_APP_INTERNALS = {"events", "_events_sem", "event_handlers", "observers",
+                     "threads", "main_thread", "_event_stop", "is_active"}
+
+
+def test_controller_does_not_overwrite_ryu_internals(controller_ast):
+    overwritten = sorted({
+        t.attr for node in ast.walk(controller_ast)
+        if isinstance(node, (ast.Assign, ast.AugAssign, ast.AnnAssign))
+        for t in (node.targets if isinstance(node, ast.Assign) else [node.target])
+        if isinstance(t, ast.Attribute) and isinstance(t.value, ast.Name)
+        and t.value.id == "self" and t.attr in RYU_APP_INTERNALS})
+    assert not overwritten, f"attributs internes de Ryu reaffectes : {overwritten}"
+
+
+def test_hosts_reach_each_other_without_gateway():
+    """Le masque de l'interface des hotes doit couvrir tous les hotes.
+
+    Mininet ne pose pas de route par defaut : un hote en 10.0.0.1/24 n'a
+    aucune route vers 10.0.1.1, et iperf3 echoue avec "Network is unreachable"
+    avant meme d'emettre un paquet.
+    """
+    import ipaddress
+    from hyte.m1_testbed.mininet_topo import HOST_PREFIX_LEN
+    net = ipaddress.ip_network(f"{host_ip(0)}/{HOST_PREFIX_LEN}", strict=False)
+    outside = [host_ip(i) for i in range(60)
+               if ipaddress.ip_address(host_ip(i)) not in net]
+    assert not outside, f"hotes hors de {net}, donc injoignables : {outside[:3]}"
+
+
+def test_each_iperf_flow_has_its_own_server():
+    """Un serveur iperf3 ne sert qu'un client a la fois.
+
+    Avec un seul serveur par hote, 83 flux sur 114 etaient refuses ("the
+    server is busy running a test") et l'agent voyait une matrice amputee.
+    """
+    from hyte.m1_testbed.mininet_topo import plan_flows
+    from hyte.m1_testbed.traffic import gravity
+    topo = builtin("abilene")
+    nodes = list(topo.nodes)
+    flows = plan_flows(nodes, dict(gravity(topo, seed=0, target_load=0.7).demands),
+                       scale=0.01, tcp_flows=4)
+    servers = [(f["dst"], f["port"]) for f in flows]
+    assert len(servers) == len(set(servers)), "deux flux partagent un serveur"
+    n = len(nodes)
+    assert sum(f["proto"] == "udp" for f in flows) == n * (n - 1)
+    assert sum(f["proto"] == "tcp" for f in flows) == 4
+    assert len({f["log"] for f in flows}) == len(flows), "deux flux, un journal"
