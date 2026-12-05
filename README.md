@@ -324,13 +324,14 @@ suffisant, `G1` gain sous le seuil de 5 %, `S1` à `S3` règles de stabilité,
 Cette partie exige **Linux et les droits root**. Trois terminaux sont
 nécessaires : un pour le contrôleur, un pour Mininet, un pour l'agent.
 
-> **État de validation.** Les étapes 9.1 à 9.7 ont été exécutées de bout en
-> bout sur Ubuntu 24.04 (Mininet 2.3.0, Open vSwitch 3.3, Ryu 4.34) : les 11
+> **État de validation.** Les étapes 9.1 à 9.8 ont été exécutées de bout en
+> bout sur Ubuntu 24.04 (Mininet 2.3.0, Open vSwitch 3.3, Ryu 4.34), dont une
+> fois à partir d'un contrôleur neuf, comme dans la vidéo : les 11
 > commutateurs se connectent, les 28 liens sont découverts, et l'agent hybride
 > fait passer la MLU de 0,606 (ECMP) à 0,375 sous 114 flux iperf3, sans repli.
 > Ce premier passage a révélé quatre défauts, corrigés et couverts par
-> `tests/test_sdn_consistency.py`. Les étapes 9.8 (règles OpenFlow) et 9.9
-> (panne) n'ont pas encore été rejouées sur le banc.
+> `tests/test_sdn_consistency.py`. Seule l'étape 9.9 (panne) n'a pas encore
+> été rejouée sur le banc.
 
 ### Étape 9.1 — Préparer la machine
 
@@ -474,7 +475,16 @@ sudo ovs-ofctl -O OpenFlow13 dump-flows s1     # règles d'entrée et de transit
 ```
 
 Chaque groupe SELECT porte un seau par chemin candidat, avec un poids
-proportionnel à la part de trafic. Les commutateurs de cœur commutent sur
+proportionnel à la part de trafic. Extrait obtenu sur s1 :
+
+```text
+ group_id=6,type=select,bucket=weight:500,actions=push_mpls:0x8847,set_field:101->mpls_label,output:2,bucket=weight:500,actions=push_mpls:0x8847,set_field:109->mpls_label,output:3
+ ... priority=200,mpls,mpls_label=115 actions=pop_mpls:0x0800,output:1
+```
+
+Le groupe 6 répartit son trafic à parts égales sur deux chemins ; la dernière
+règle retire l'étiquette des paquets arrivés à destination et les livre à
+l'hôte, sur le port 1. Les commutateurs de cœur commutent sur
 l'étiquette MPLS du chemin.
 
 ### Étape 9.9 — Provoquer une panne
@@ -634,9 +644,9 @@ Autres campagnes (détail et analyse dans le [rapport](docs/rapport/rapport_HyTE
 
 ## 14. Limites connues
 
-- **Émulation SDN validée sur une seule machine** : les étapes 9.1 à 9.7 ont
-  tourné de bout en bout, mais les règles OpenFlow (9.8) et la panne (9.9)
-  n'ont pas été rejouées, et 114 flux iperf3 saturent un poste de 16 cœurs.
+- **Émulation SDN validée sur une seule machine** : les étapes 9.1 à 9.8 ont
+  tourné de bout en bout, mais la panne (9.9) n'a pas été rejouée, et 114 flux
+  iperf3 saturent un poste de 16 cœurs.
   Le contrôleur ne recharge pas sa dernière configuration à son redémarrage.
 - **Généralisation partielle** : sur des topologies jamais vues, la politique
   seule reste loin de l'optimum ; c'est le vérificateur PL qui rattrape
