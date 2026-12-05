@@ -14,7 +14,7 @@ capacites sont divisees par `1/scale` (0,01 par defaut : un lien de 1 Gbit/s
 devient 10 Mbit/s). Les comparaisons restent valides puisque la matrice de
 trafic est mise a l'echelle de la meme facon.
 
-Les adresses sont statiques (10.0.i.1/24 pour l'hote de si) et les tables ARP
+Les adresses sont statiques (10.0.i.1, interface en /16, pour l'hote de si) et les tables ARP
 sont pre-remplies : aucune inondation ARP ne vient fausser les mesures.
 """
 
@@ -25,6 +25,7 @@ import json
 import os
 import sys
 import time
+import urllib.request
 from typing import Dict, List, Optional, Tuple
 
 # Les imports Mininet sont tardifs : ce module doit rester importable sous
@@ -248,6 +249,32 @@ def collect_iperf(out_dir: str) -> Dict[str, float]:
             "tcp_retransmits": retrans, "n_udp": n_udp, "n_tcp": n_tcp}
 
 
+def wait_for_routing(api: str, timeout_s: float, poll_s: float = 1.0,
+                     fetch=None) -> bool:
+    """Attend qu'une configuration de routage soit installee.
+
+    Les commutateurs sont en failMode secure : sans regles, ils jettent tout.
+    Un client iperf3 qui demarre avant le routage echoue a se connecter et
+    abandonne. Le controleur ne recharge pas de configuration au demarrage :
+    c'est l'agent qui installe l'ECMP de depart. On attend donc qu'il l'ait
+    fait, ce que /health signale par un nombre d'etiquettes MPLS non nul.
+    """
+    if fetch is None:
+        def fetch():
+            with urllib.request.urlopen(f"{api}/health", timeout=2) as r:
+                return json.load(r)
+    deadline = time.monotonic() + timeout_s
+    while True:
+        try:
+            if fetch().get("labels", 0) > 0:
+                return True
+        except (OSError, ValueError):
+            pass
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(poll_s)
+
+
 # =====================================================================
 #  Point d'entree
 # =====================================================================
@@ -264,6 +291,10 @@ def main(argv: Optional[List[str]] = None) -> int:    # pragma: no cover
     p.add_argument("--load", type=float, default=0.7)
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--out", default="results/mininet")
+    p.add_argument("--api", default="http://127.0.0.1:8080/hyte/v1",
+                   help="API REST du controleur, pour attendre le routage")
+    p.add_argument("--routing-timeout", type=int, default=300,
+                   help="attente maximale du routage, en s (0 : ne pas attendre)")
     p.add_argument("--cli", action="store_true",
                    help="ouvre la console Mininet a la fin")
     args = p.parse_args(argv)
@@ -291,6 +322,15 @@ def main(argv: Optional[List[str]] = None) -> int:    # pragma: no cover
         info("*** attente de la decouverte des liens (LLDP)\n")
         time.sleep(8)
         set_static_arp(net, hosts, nodes)
+
+        if args.routing_timeout > 0:
+            info("*** attente du routage : lancer maintenant l'agent "
+                 "(README, etape 9.7)\n")
+            if not wait_for_routing(args.api, args.routing_timeout):
+                error(f"*** ERREUR : aucun routage installe apres "
+                      f"{args.routing_timeout} s. L'agent tourne-t-il ?\n")
+                return 1
+            info("*** routage installe\n")
 
         info("*** rejeu de la matrice de trafic\n")
         replay_matrix(hosts, nodes, dict(tm.demands), args.scale,

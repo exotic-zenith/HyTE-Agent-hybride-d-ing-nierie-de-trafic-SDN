@@ -153,12 +153,13 @@ python -m pytest tests/ -q
 Résultat attendu, en moins de 5 secondes :
 
 ```text
-80 passed in 2.82s
+84 passed in 1.48s
 ```
 
-Les 80 tests couvrent les neuf modules : contrôles de validité, programmes
+Les 84 tests couvrent les neuf modules : contrôles de validité, programmes
 linéaires, garde-fou, traduction OpenFlow, boucle de contrôle, statistiques,
-et la cohérence d'adressage entre le contrôleur Ryu et le script Mininet.
+et la cohérence entre le contrôleur Ryu et le script Mininet (adressage,
+serveurs iperf3, attente du routage).
 
 ### Étape 4.2 — Lister les topologies disponibles
 
@@ -323,13 +324,15 @@ suffisant, `G1` gain sous le seuil de 5 %, `S1` à `S3` règles de stabilité,
 Cette partie exige **Linux et les droits root**. Trois terminaux sont
 nécessaires : un pour le contrôleur, un pour Mininet, un pour l'agent.
 
-> **État de validation.** Les sections 3 à 8 ont été exécutées et vérifiées.
-> Le code de cette section 9 est écrit et sa logique de traduction OpenFlow est
-> testée hors ligne (`tests/test_core.py`, `tests/test_sdn_consistency.py`),
-> mais son exécution de bout en bout sur une VM n'a pas encore été validée par
-> l'équipe au moment de cette version.
+> **État de validation.** Les étapes 9.1 à 9.7 ont été exécutées de bout en
+> bout sur Ubuntu 24.04 (Mininet 2.3.0, Open vSwitch 3.3, Ryu 4.34) : les 11
+> commutateurs se connectent, les 28 liens sont découverts, et l'agent hybride
+> fait passer la MLU de 0,606 (ECMP) à 0,375 sous 114 flux iperf3, sans repli.
+> Ce premier passage a révélé quatre défauts, corrigés et couverts par
+> `tests/test_sdn_consistency.py`. Les étapes 9.8 (règles OpenFlow) et 9.9
+> (panne) n'ont pas encore été rejouées sur le banc.
 
-### Étape 9.1 — Préparer la VM
+### Étape 9.1 — Préparer la machine
 
 ```bash
 sudo apt update
@@ -341,7 +344,7 @@ sudo mn -c                      # nettoie après le test
 
 ### Étape 9.2 — Installer l'agent
 
-Suivre les étapes 3.1 à 3.4 dans la VM, **avec une différence à l'étape 3.2** :
+Suivre les étapes 3.1 à 3.4 sur la machine Linux, **avec une différence à l'étape 3.2** :
 l'environnement doit voir le module `mininet` installé par `apt` dans le
 Python du système. On le crée donc ainsi :
 
@@ -354,18 +357,32 @@ python -c "import mininet; print('mininet visible')"
 ### Étape 9.3 — Installer le contrôleur Ryu (Python 3.9)
 
 Ryu 4.34 ne fonctionne pas au-delà de Python 3.9 : il lui faut son propre
-environnement.
+environnement. Ubuntu 24.04 ne fournit plus Python 3.9 ; `uv` le télécharge
+dans le dossier de l'utilisateur, sans droits root ni dépôt supplémentaire :
 
 ```bash
-sudo apt install -y software-properties-common
-sudo add-apt-repository -y ppa:deadsnakes/ppa
-sudo apt install -y python3.9 python3.9-venv
+.venv/bin/pip install uv
+.venv/bin/uv python install 3.9
+.venv/bin/uv venv -p 3.9 --seed .venv-ryu
+```
 
-python3.9 -m venv .venv-ryu
+Sous Ubuntu 22.04, on peut aussi passer par le dépôt deadsnakes
+(`sudo add-apt-repository -y ppa:deadsnakes/ppa`, puis
+`sudo apt install -y python3.9 python3.9-venv` et `python3.9 -m venv .venv-ryu`).
+
+Puis, dans les deux cas :
+
+```bash
 source .venv-ryu/bin/activate
-pip install "setuptools<58" eventlet==0.30.2 dnspython==1.16.0 ryu==4.34
+pip install "setuptools<58" wheel "pbr<6"
+pip install --no-build-isolation eventlet==0.30.2 dnspython==1.16.0 ryu==4.34
+ryu-manager --version                  # ryu-manager 4.34
 deactivate
 ```
+
+Les trois précautions sont nécessaires : sans `--no-build-isolation`, pip
+compile Ryu avec un setuptools récent (`AttributeError: ... get_script_args`) ;
+sans `pbr<6`, la version calculée est `0.0.0` et pip rejette le paquet.
 
 ### Étape 9.4 — Terminal 1 : démarrer le contrôleur
 
@@ -373,6 +390,7 @@ deactivate
 source .venv-ryu/bin/activate
 export HYTE_API_TOKEN=$(openssl rand -hex 16)
 export HYTE_LINK_MBPS=10               # doit valoir capacité x --scale (voir 9.5)
+export HYTE_STATE_FILE=$PWD/results/mininet/last_config.json   # /data n'existe que sous Docker
 echo "$HYTE_API_TOKEN" > .hyte_token   # pour l'agent, au terminal 3
 ryu-manager --observe-links \
   --ofp-tcp-listen-port 6653 --wsapi-host 127.0.0.1 --wsapi-port 8080 \
@@ -386,16 +404,30 @@ Attendre la ligne `HyTE : controleur demarre`.
 ```bash
 source .venv/bin/activate
 sudo -E env "PATH=$PATH" python -m hyte.m1_testbed.mininet_topo \
-  --topology abilene --controller 127.0.0.1:6653 --scale 0.01 --duration 120
+  --topology abilene --controller 127.0.0.1:6653 --scale 0.01 --duration 300
 ```
 
 `--scale 0.01` divise les capacités par 100 : un lien de 1 Gbit/s devient
 10 Mbit/s, débit que Mininet tient sur un seul hôte. C'est pourquoi
 `HYTE_LINK_MBPS` vaut 10 à l'étape 9.4.
 
-Le script attend la découverte de la topologie par le contrôleur, pré-remplit
-les tables ARP, puis rejoue une matrice de trafic avec iperf3. Le terminal 1
-doit afficher `HyTE : commutateur N connecte` pour les 11 commutateurs.
+Le script démarre les commutateurs, attend qu'ils soient connectés au
+contrôleur (le terminal 1 affiche `HyTE : commutateur N connecte` pour les 11),
+laisse 8 s à la découverte des liens et pré-remplit les tables ARP. Il affiche
+alors :
+
+```text
+*** attente du routage : lancer maintenant l'agent (README, etape 9.7)
+```
+
+Les commutateurs sont en `fail-secure` : sans règles, ils jettent tout, et un
+client iperf3 lancé trop tôt abandonne. Le script attend donc que l'agent ait
+installé son routage ECMP de départ (jusqu'à 5 minutes, `--routing-timeout`),
+puis rejoue la matrice de trafic : 110 flux UDP, un par couple, et 4 flux TCP,
+chacun avec son propre serveur iperf3.
+
+> **Ne pas lancer `sudo mn -c` pendant l'essai** : la commande tue aussi
+> `ryu-manager`. La garder pour le nettoyage final (étape 9.10).
 
 ### Étape 9.6 — Vérifier le plan de contrôle
 
@@ -414,8 +446,25 @@ export HYTE_API_TOKEN=$(cat .hyte_token)
 python -m hyte.cli run --backend ryu --mode hybride --cycles 20
 ```
 
-L'agent lit la topologie et les compteurs auprès du contrôleur, puis installe
-ses configurations par l'API REST.
+L'agent installe d'abord le routage ECMP, ce qui débloque le trafic du
+terminal 2, puis lit les compteurs et décide à chaque cycle. Sortie obtenue sur
+Abilene sous 114 flux :
+
+```text
+cycle action     raisons          MLU   churn  conf   latence
+    1 HOLD       D1             0.606   0.297  0.97    4188 ms
+    3 APPLY      E1             0.380   0.277  0.97    3542 ms
+    6 HOLD       G1             0.412   0.126  0.95    3660 ms
+   17 APPLY      A0             0.385   0.092  0.97    3786 ms
+```
+
+Les premiers cycles voient la MLU d'ECMP (0,606) ; l'agent applique une
+reconfiguration d'urgence (`E1`), puis conserve la configuration tant que le
+gain reste sous 5 % (`G1`). Les latences de plusieurs secondes et les codes
+`D1` (échéance dépassée) viennent de la charge : les quelque 250 processus iperf3
+occupent tous les cœurs de la machine. Le contrôleur, lui, répond en quelques
+millisecondes. La charge tient au nombre de processus (un client et un
+serveur par flux), pas au débit : le réseau ne porte que 20 Mbit/s.
 
 ### Étape 9.8 — Observer les règles installées
 
@@ -438,6 +487,10 @@ mininet> link s1 s2 down
 
 Le contrôleur retire aussitôt les seaux concernés (réaction réflexe), puis
 l'agent lance un cycle d'urgence (code `E1`).
+
+Attention : avec `--cli`, la console ne s'ouvre qu'après le trafic. Pour
+couper un lien pendant que l'agent tourne, passer par Open vSwitch depuis un
+autre terminal, par exemple `sudo ovs-ofctl mod-port s1 s1-eth2 down` (non encore testé sur le banc).
 
 ### Étape 9.10 — Nettoyer
 
@@ -483,6 +536,11 @@ docker compose exec llm ollama pull llama3.2:3b
 | Ryu : `AttributeError` dans eventlet | Python 3.10 ou plus pour Ryu | environnement Python 3.9 dédié (étape 9.3) |
 | Mininet : `Exception: Error creating interface pair` | reste d'une exécution précédente | `sudo mn -c` |
 | Contrôleur : `switches: 0` | commutateurs non connectés au port 6653 | vérifier `--controller 127.0.0.1:6653` et que Ryu écoute |
+| Ryu : `AttributeError: ... get_script_args` à l'installation | pip compile Ryu avec un setuptools récent | `pip install "setuptools<58"`, puis `--no-build-isolation` (étape 9.3) |
+| Ryu : `inconsistent version: expected '4.34', but metadata has '0.0.0'` | `pbr` absent ou trop récent | `pip install "pbr<6"` (étape 9.3) |
+| Mininet : `aucun routage installe apres 300 s` | l'agent n'a pas été lancé | lancer l'étape 9.7 pendant l'attente |
+| Contrôleur : `ryu-manager` disparu en cours d'essai | `sudo mn -c` lancé pendant l'essai | relancer l'étape 9.4 ; garder `mn -c` pour la fin |
+| Agent : beaucoup de `D1` (échéance dépassée) | machine saturée par iperf3 (un client et un serveur par flux) | fermer les autres applications ; les décisions restent valides, seule la cadence souffre |
 | Agent : `HTTP 401` | jeton absent ou différent | même `HYTE_API_TOKEN` pour le contrôleur et l'agent |
 | Agent : `HTTP 422` | configuration référençant un lien inactif | normal juste après une panne : le cycle suivant recalcule |
 | Utilisations toutes proches de 0 ou supérieures à 1 | `HYTE_LINK_MBPS` incohérent avec `--scale` | `HYTE_LINK_MBPS` = capacité réelle × `--scale` |
@@ -524,7 +582,7 @@ Les huit interfaces entre modules sont toutes définies dans
 ```text
 .
 ├── hyte/                   code de l'agent (9 modules)
-├── tests/                  80 tests
+├── tests/                  84 tests
 ├── configs/                entraînement et campagnes (YAML)
 ├── data/models/            modèles entraînés et leurs fiches
 ├── scripts/                expériences, données, fixtures
@@ -576,8 +634,10 @@ Autres campagnes (détail et analyse dans le [rapport](docs/rapport/rapport_HyTE
 
 ## 14. Limites connues
 
-- **Émulation SDN non validée de bout en bout** dans cette version : voir
-  l'encadré de la section 9.
+- **Émulation SDN validée sur une seule machine** : les étapes 9.1 à 9.7 ont
+  tourné de bout en bout, mais les règles OpenFlow (9.8) et la panne (9.9)
+  n'ont pas été rejouées, et 114 flux iperf3 saturent un poste de 16 cœurs.
+  Le contrôleur ne recharge pas sa dernière configuration à son redémarrage.
 - **Généralisation partielle** : sur des topologies jamais vues, la politique
   seule reste loin de l'optimum ; c'est le vérificateur PL qui rattrape
   l'écart. Le rapport le chiffre.
