@@ -154,3 +154,21 @@ def test_traffic_waits_for_a_routing():
     assert not wait_for_routing("", timeout_s=0.05, poll_s=0.01, fetch=down)
     assert not wait_for_routing("", timeout_s=0.05, poll_s=0.01,
                                 fetch=lambda: {"labels": 0})
+
+
+def test_collect_iperf_counts_only_iperf_reports(tmp_path):
+    """summary.json et last_config.json ne sont pas des flux TCP."""
+    import json
+    from hyte.m1_testbed.mininet_topo import collect_iperf
+    udp = {"end": {"sum": {"bits_per_second": 2e6, "lost_packets": 1,
+                           "packets": 100}}}
+    tcp = {"end": {"sum_sent": {"bits_per_second": 3e6, "retransmits": 4}}}
+    files = {"udp_A_B.json": udp, "tcp_A_C.json": tcp,
+             "summary.json": {"throughput_mbps": 99.0},
+             "last_config.json": {"version": 3, "splits": []}}
+    for name, data in files.items():
+        (tmp_path / name).write_text(json.dumps(data), encoding="utf-8")
+    r = collect_iperf(str(tmp_path))
+    assert (r["n_udp"], r["n_tcp"]) == (1, 1)
+    assert r["throughput_mbps"] == 5.0 and r["tcp_retransmits"] == 4
+    assert r["loss_pct"] == 1.0

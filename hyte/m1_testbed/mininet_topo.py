@@ -225,7 +225,9 @@ def collect_iperf(out_dir: str) -> Dict[str, float]:
     total_mbps = lost = sent = retrans = 0.0
     n_udp = n_tcp = 0
     for name in os.listdir(out_dir) if os.path.isdir(out_dir) else []:
-        if not name.endswith(".json"):
+        # seuls les rapports iperf3 : summary.json et last_config.json vivent
+        # dans le meme dossier et etaient comptes comme des flux TCP
+        if not (name.startswith(("udp_", "tcp_")) and name.endswith(".json")):
             continue
         try:
             with open(os.path.join(out_dir, name), encoding="utf-8") as f:
