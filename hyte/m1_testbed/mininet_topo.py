@@ -32,7 +32,7 @@ from typing import Dict, List, Optional, Tuple
 try:
     from mininet.cli import CLI
     from mininet.link import TCLink
-    from mininet.log import info, setLogLevel
+    from mininet.log import error, info, setLogLevel
     from mininet.net import Mininet
     from mininet.node import OVSSwitch, RemoteController
     MININET_AVAILABLE = True
@@ -42,6 +42,14 @@ except ImportError:                              # pragma: no cover
 
 from ..contracts import ODPair, Topology
 from .topology import builtin, load_any, scale_capacities
+
+
+# Chaque hote a son /24 pour le routage du controleur (10.0.i.0/24 vers le
+# commutateur i), mais son interface est en /16 : tous les hotes sont alors
+# joignables sans passerelle. En /24, un hote n'a aucune route vers les autres
+# (Mininet ne pose pas de route par defaut) et tout envoi echoue sur place
+# avec "Network is unreachable".
+HOST_PREFIX_LEN = 16
 
 
 def host_ip(index: int) -> str:
@@ -79,7 +87,7 @@ def build_network(topo: Topology, controller: str = "127.0.0.1:6653",
     for i, name in enumerate(nodes):
         sw = net.addSwitch(f"s{i + 1}", dpid=dpid_of(i),
                            protocols="OpenFlow13", failMode="secure")
-        h = net.addHost(f"h{i + 1}", ip=f"{host_ip(i)}/24", mac=host_mac(i))
+        h = net.addHost(f"h{i + 1}", ip=f"{host_ip(i)}/{HOST_PREFIX_LEN}", mac=host_mac(i))
         net.addLink(h, sw)                       # port 1 du commutateur
         switches[name] = sw
         hosts[name] = h
@@ -112,16 +120,53 @@ def set_static_arp(net, hosts: Dict[str, object], nodes: List[str]) -> None:
 # =====================================================================
 
 
-def start_iperf_servers(hosts: Dict[str, object]) -> None:
-    for h in hosts.values():
-        h.cmd("iperf3 -s -D > /dev/null 2>&1")            # type: ignore[attr-defined]
+IPERF_BASE_PORT = 5201
+
+
+def plan_flows(nodes: List[str], demands: Dict[ODPair, float], scale: float,
+               tcp_flows: int = 4) -> List[Dict[str, object]]:
+    """Planifie les flux : un flux UDP par couple OD, plus quelques flux TCP.
+
+    Un serveur iperf3 ne sert qu'un client a la fois ; les autres recoivent
+    "the server is busy running a test". Chaque flux recoit donc son propre
+    port sur l'hote destination (5201, 5202, ... par destination).
+    """
+    known = set(nodes)
+    next_port: Dict[str, int] = {}
+    flows: List[Dict[str, object]] = []
+
+    def add(proto: str, s: str, t: str, rate: Optional[float]) -> None:
+        port = next_port.get(t, IPERF_BASE_PORT)
+        next_port[t] = port + 1
+        flows.append({"proto": proto, "src": s, "dst": t, "port": port,
+                      "rate_mbps": rate, "log": f"{proto}_{s}_{t}.json"})
+
+    for (s, t), d in sorted(demands.items(), key=lambda kv: -kv[1]):
+        if d <= 0 or s == t or s not in known or t not in known:
+            continue
+        add("udp", s, t, max(d * scale, 0.01))
+
+    for k in range(tcp_flows):
+        s = nodes[k % len(nodes)]
+        t = nodes[(k + len(nodes) // 2) % len(nodes)]
+        if s != t:
+            add("tcp", s, t, None)
+    return flows
+
+
+def start_iperf_servers(hosts: Dict[str, object],
+                        flows: List[Dict[str, object]]) -> None:
+    """Un serveur iperf3 par flux, sur le port que plan_flows lui a donne."""
+    for dst, port in sorted({(f["dst"], f["port"]) for f in flows}):
+        hosts[dst].cmd(                                   # type: ignore[attr-defined]
+            f"iperf3 -s -D -p {port} > /dev/null 2>&1")
     time.sleep(1.0)
 
 
 def replay_matrix(hosts: Dict[str, object], nodes: List[str],
                   demands: Dict[ODPair, float], scale: float,
                   duration_s: int = 30, out_dir: str = "results/mininet",
-                  tcp_flows: int = 4) -> None:
+                  tcp_flows: int = 4) -> List[Dict[str, object]]:
     """Rejoue une matrice : un flux UDP par couple OD, plus quelques flux TCP.
 
     Les flux UDP portent la matrice elle-meme (debit impose). Les flux TCP
@@ -129,30 +174,27 @@ def replay_matrix(hosts: Dict[str, object], nodes: List[str],
     (ENF-07).
     """
     os.makedirs(out_dir, exist_ok=True)
+    # iperf3 --logfile ajoute a la fin du fichier : sans ce menage, les
+    # rapports de plusieurs executions s'empilent et json.load les rejette.
+    for name in os.listdir(out_dir):
+        if name.startswith(("udp_", "tcp_")) and name.endswith(".json"):
+            os.remove(os.path.join(out_dir, name))
+
     index = {n: i for i, n in enumerate(nodes)}
+    flows = plan_flows([n for n in nodes if n in hosts], demands, scale,
+                       tcp_flows)
+    start_iperf_servers(hosts, flows)
 
-    started = 0
-    for (s, t), d in sorted(demands.items(), key=lambda kv: -kv[1]):
-        if d <= 0 or s == t or s not in hosts or t not in hosts:
-            continue
-        rate = max(d * scale, 0.01)
-        log = os.path.join(out_dir, f"udp_{s}_{t}.json")
-        hosts[s].cmd(                                     # type: ignore[attr-defined]
-            f"iperf3 -c {host_ip(index[t])} -u -b {rate}M -t {duration_s} "
-            f"-J --logfile {log} > /dev/null 2>&1 &")
-        started += 1
+    for f in flows:
+        udp = f"-u -b {f['rate_mbps']}M " if f["proto"] == "udp" else ""
+        log = os.path.join(out_dir, str(f["log"]))
+        hosts[f["src"]].cmd(                              # type: ignore[attr-defined]
+            f"iperf3 -c {host_ip(index[f['dst']])} -p {f['port']} {udp}"
+            f"-t {duration_s} -J --logfile {log} > /dev/null 2>&1 &")
 
-    for k in range(tcp_flows):
-        s = nodes[k % len(nodes)]
-        t = nodes[(k + len(nodes) // 2) % len(nodes)]
-        if s == t:
-            continue
-        log = os.path.join(out_dir, f"tcp_{s}_{t}.json")
-        hosts[s].cmd(                                     # type: ignore[attr-defined]
-            f"iperf3 -c {host_ip(index[t])} -t {duration_s} "
-            f"-J --logfile {log} > /dev/null 2>&1 &")
-
-    info(f"*** {started} flux UDP et {tcp_flows} flux TCP lances\n")
+    n_udp = sum(1 for f in flows if f["proto"] == "udp")
+    info(f"*** {n_udp} flux UDP et {len(flows) - n_udp} flux TCP lances\n")
+    return flows
 
 
 def measure_rtt(hosts: Dict[str, object], nodes: List[str],
@@ -237,10 +279,18 @@ def main(argv: Optional[List[str]] = None) -> int:    # pragma: no cover
 
     net, hosts, nodes = build_network(topo, args.controller, args.scale)
     try:
-        info("*** attente de la decouverte de topologie par le controleur\n")
+        # build() cree seulement les noeuds : start() lance les commutateurs
+        # et les relie au controleur. Sans lui, aucun commutateur ne se
+        # connecte et, en failMode secure, tout le trafic est perdu.
+        net.start()
+        info("*** attente de la connexion des commutateurs au controleur\n")
+        if not net.waitConnected(timeout=30):
+            error(f"*** ERREUR : commutateurs non connectes a {args.controller} "
+                  "apres 30 s. Le controleur Ryu tourne-t-il ?\n")
+            return 1
+        info("*** attente de la decouverte des liens (LLDP)\n")
         time.sleep(8)
         set_static_arp(net, hosts, nodes)
-        start_iperf_servers(hosts)
 
         info("*** rejeu de la matrice de trafic\n")
         replay_matrix(hosts, nodes, dict(tm.demands), args.scale,
