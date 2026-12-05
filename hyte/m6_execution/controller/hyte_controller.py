@@ -28,9 +28,11 @@ Trois proprietes importantes :
    l'agent l'a deja verifiee ;
 2. **reaction reflexe** : sur PORT_STATUS, les seaux touches sont retires en
    quelques millisecondes, sans attendre l'agent ;
-3. **continuite** : la derniere configuration est sauvegardee et reinstallee
-   apres un redemarrage ; les commutateurs sont en `fail-secure` et gardent
-   leurs regles si le controleur tombe.
+3. **continuite** : la derniere configuration est sauvegardee dans
+   `HYTE_STATE_FILE` et reinstallee sur tout commutateur qui se reconnecte ;
+   les commutateurs sont en `fail-secure` et gardent leurs regles si le
+   controleur tombe. Elle n'est pas encore rechargee au redemarrage du
+   controleur : c'est l'agent qui installe l'ECMP de depart.
 
 La logique pure de traduction est dans `m6_execution/openflow.py`, testee sans
 controleur ni Mininet.

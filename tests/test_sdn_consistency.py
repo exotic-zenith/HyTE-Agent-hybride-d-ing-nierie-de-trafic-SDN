@@ -137,3 +137,20 @@ def test_each_iperf_flow_has_its_own_server():
     assert sum(f["proto"] == "udp" for f in flows) == n * (n - 1)
     assert sum(f["proto"] == "tcp" for f in flows) == 4
     assert len({f["log"] for f in flows}) == len(flows), "deux flux, un journal"
+
+
+def test_traffic_waits_for_a_routing():
+    """Le trafic ne doit pas partir avant qu'un routage soit installe.
+
+    Le controleur ne recharge rien au demarrage : sans cette attente, les
+    clients iperf3 demarrent face a des commutateurs sans regles et abandonnent.
+    """
+    from hyte.m1_testbed.mininet_topo import wait_for_routing
+    answers = iter([{"labels": 0}, {"labels": 0}, {"labels": 138}])
+    assert wait_for_routing("", timeout_s=5, poll_s=0, fetch=lambda: next(answers))
+
+    def down():
+        raise OSError("controleur injoignable")
+    assert not wait_for_routing("", timeout_s=0.05, poll_s=0.01, fetch=down)
+    assert not wait_for_routing("", timeout_s=0.05, poll_s=0.01,
+                                fetch=lambda: {"labels": 0})
