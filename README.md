@@ -153,10 +153,10 @@ python -m pytest tests/ -q
 Résultat attendu, en moins de 5 secondes :
 
 ```text
-84 passed in 1.48s
+85 passed in 1.74s
 ```
 
-Les 84 tests couvrent les neuf modules : contrôles de validité, programmes
+Les 85 tests couvrent les neuf modules : contrôles de validité, programmes
 linéaires, garde-fou, traduction OpenFlow, boucle de contrôle, statistiques,
 et la cohérence entre le contrôleur Ryu et le script Mininet (adressage,
 serveurs iperf3, attente du routage).
@@ -592,7 +592,7 @@ Les huit interfaces entre modules sont toutes définies dans
 ```text
 .
 ├── hyte/                   code de l'agent (9 modules)
-├── tests/                  84 tests
+├── tests/                  85 tests
 ├── configs/                entraînement et campagnes (YAML)
 ├── data/models/            modèles entraînés et leurs fiches
 ├── scripts/                expériences, données, fixtures
